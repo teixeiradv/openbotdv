@@ -5,8 +5,6 @@ import type { messages as source } from "../../en/error/backend";
 export const messages = {
   "error.backend.eventsUnavailable": "這台主機不支援事件。",
   "error.backend.databaseIntegrity": "OpenBot 資料庫未通過完整性校驗。",
-  "error.backend.creditsHoldAdminOnly": "只有此伺服器的所有者或管理員可以允許助手使用點數。",
-  "error.backend.creditsHoldShort": "點數還不夠。",
   "error.backend.webhookRouteLimit": "一台主機最多可有 {limit} 個 Webhook 自動化任務。",
   "error.backend.webhookSettingsInvalid": "請檢查 Webhook 設定後重試。",
   "error.backend.webhookSenderSecretInvalid": "請貼上傳送方提供的完整簽名金鑰。它包含 16 到 1024 個字元，且沒有空格。",

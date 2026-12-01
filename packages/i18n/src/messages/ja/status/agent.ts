@@ -30,12 +30,6 @@ export const messages = {
   "status.agent.screenCaptureScreen": "メイン画面をキャプチャし、その画像をエージェントのモデルに送信します。",
   "status.agent.screenCaptureChannel":
     "画像はチャンネル {channel} に表示され、このサーバーでチャンネルを読むメンバー全員が見ることができます。",
-  "status.agent.creditImageApproval": "{model} で画像を生成します。{credits} クレジットを使います。",
-  "status.agent.creditVideoApproval": "{model} で動画を生成します。{credits} クレジットを使います。",
-  "status.agent.creditMediaChannel":
-    "結果はチャンネル {channel} に表示され、このサーバーでチャンネルを読むすべてのメンバーが見られます。",
-  "status.agent.creditsHoldBalance": "{credits} クレジットを使い、残高は {balance} クレジットです。",
-  "status.agent.creditsHoldAgentsOff": "このサーバーのエージェントはクレジットを使えません。",
   "status.agent.screenCapturePermissionNext": "その後、macOS が OpenBot に画面収録を許可するよう求めることがあります。",
   "status.agent.screenCaptureDisplay":
     "ディスプレイ {name} をキャプチャし、その画像をエージェントのモデルに送信します。",

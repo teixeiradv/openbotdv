@@ -360,7 +360,6 @@ export const messages = {
     "Mostra a página do CRM a proprietários e administradores, permite que os agentes leiam o CRM e sincroniza o Stripe. Ao desativar, os dados ficam.",
   "server.settings.agentDefaultsTitle": "Padrões dos agentes",
   "server.settings.threadsCard": "Tópicos e fuso horário",
-  "server.settings.creditsCard": "Créditos",
   "server.settings.memoryTitle": "Memória",
   "server.settings.memoryDescription": "Escolha o que os agentes deste servidor lembram e aprendem.",
   "server.settings.memoriesCard": "Memórias",
@@ -445,12 +444,6 @@ export const messages = {
   "server.settings.agentLimitOldApps":
     "Quando este servidor tem mais de {count} agentes, os apps do OpenBot que não estão atualizados não conseguem se conectar a ele até serem atualizados.",
   "server.settings.agentLimitLoadFailed": "Não foi possível carregar o limite de agentes deste servidor.",
-  "server.settings.mediaApprovalCredits": "Perguntar antes de gastar mais de",
-  "server.settings.mediaApprovalCreditsUnit": "créditos",
-  "server.settings.mediaApprovalCreditsLoadFailed":
-    "Não foi possível carregar o limite de aprovação de créditos deste servidor.",
-  "server.settings.mediaApprovalAgents": "Os agentes podem usar créditos",
-  "server.settings.mediaApprovalAsk": "Perguntar quando precisar de créditos",
   "server.settings.memoryLimit": "Memórias por agente",
   "server.settings.memoryLimitDescription": "Quantas memórias cada agente neste servidor pode manter.",
   "server.settings.memoryLimitLoadFailed": "Não foi possível carregar o limite de memórias deste servidor.",

@@ -146,7 +146,6 @@ export const messages = {
   "error.team.claudeUserSetupUnsupported": "Это подключение не поддерживает переключатель настроек Claude Code.",
   "error.team.claudeCompactWindowUnsupported": "Это подключение не поддерживает размер сжатия Claude.",
   "error.team.cacheExpiryCompactionUnsupported": "Это подключение не поддерживает сжатие до истечения кэша.",
-  "error.team.mediaApprovalCreditsUnsupported": "Это подключение не поддерживает порог подтверждения кредитов.",
   "error.team.mediaApprovalCreditsInvalid": "Введите целое число кредитов от 0 до 100 000.",
   "error.team.providerEnvironmentUnsupported": "Это подключение не поддерживает переменные провайдера.",
   "error.team.modelVisibilityUnsupported": "Это подключение не поддерживает список моделей.",
@@ -210,9 +209,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "Это подключение не поддерживает фоновые процессы.",
   "error.team.providerUseUnsupported": "Это подключение не поддерживает включение и выключение провайдеров.",
   "error.team.providerUseInvalid": "У этого провайдера нет переключателя включения.",
-  "error.team.mediaApprovalChoiceUnsupported":
-    "Этот сервер не поддерживает выбор модели в одобрениях медиа. Обновите OpenBot на сервере.",
-  "error.team.mediaApprovalChoiceInvalid": "Выбор в одобрении медиа недействителен.",
   "error.team.remoteChatContentUnsupported":
     "Это подключение не поддерживает настройку внешнего контента. Обновите OpenBot на сервере.",
   "error.team.remoteChatContentRequired": "Настройка внешнего контента должна быть включена или выключена.",

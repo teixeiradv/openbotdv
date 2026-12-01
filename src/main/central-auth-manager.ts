@@ -720,20 +720,6 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
     );
   }
 
-  requestAsHost<T>(
-    hostId: string,
-    path: string,
-    init: RequestInit,
-    decoder: (value: unknown) => T,
-    timeoutMs?: number,
-  ): Effect.Effect<T, CentralAuthOperationError> {
-    return this.#owned(
-      this.#hostHeaders(hostId, init.headers).pipe(
-        Effect.flatMap((headers) => this.#requestEffect(path, { ...init, headers }, decoder, timeoutMs)),
-      ),
-    );
-  }
-
   readonly relayFetch = Effect.fn("CentralAuth.relayFetch")(
     function* (
       this: CentralAuthManager,
@@ -762,26 +748,6 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
     headers.set("Authorization", `Bearer ${token}`);
     return Effect.succeed(headers);
   }
-
-  readonly downloadAsHost = Effect.fn("CentralAuth.downloadAsHost")(
-    function* (
-      this: CentralAuthManager,
-      hostId: string,
-      path: string,
-      timeoutMs = 30_000,
-    ): Effect.fn.Return<Uint8Array, CentralAuthOperationError, CentralAuthTransport> {
-      const headers = yield* this.#hostHeaders(hostId, undefined);
-      const response = yield* CentralAuthTransport.use((transport) =>
-        transport.fetch(new URL(path, this.#options.apiUrl), { headers, signal: AbortSignal.timeout(timeoutMs) }),
-      );
-      if (!response.ok)
-        return yield* new CentralAuthOperationError({
-          cause: yield* AuthApiError.fromResponseEffect(response),
-        });
-      return new Uint8Array(yield* authCall(() => response.arrayBuffer()));
-    },
-    (operation) => this.#owned(operation),
-  ).bind(this);
 
   readonly #hostMachineToken = Effect.fn("CentralAuth.hostMachineToken")(function* (
     this: CentralAuthManager,

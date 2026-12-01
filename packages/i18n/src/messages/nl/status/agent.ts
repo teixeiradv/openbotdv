@@ -30,12 +30,6 @@ export const messages = {
   "status.agent.screenCaptureScreen": "Het hoofdscherm vastleggen en de afbeelding naar het model van de agent sturen.",
   "status.agent.screenCaptureChannel":
     "De afbeelding verschijnt in het kanaal {channel}, en elk lid van deze server dat het kanaal leest, kan haar zien.",
-  "status.agent.creditImageApproval": "Een afbeelding maken met {model}. Dit kost {credits} credits.",
-  "status.agent.creditVideoApproval": "Een video maken met {model}. Dit kost {credits} credits.",
-  "status.agent.creditMediaChannel":
-    "Het resultaat verschijnt in het kanaal {channel}, en elk lid van deze server dat het kanaal leest, kan het zien.",
-  "status.agent.creditsHoldBalance": "Dit gebruikt {credits} credits en het saldo is {balance} credits.",
-  "status.agent.creditsHoldAgentsOff": "Agents op deze server kunnen geen credits gebruiken.",
   "status.agent.screenCapturePermissionNext": "macOS kan je daarna vragen om schermopname toe te staan voor OpenBot.",
   "status.agent.screenCaptureDisplay":
     "Het beeldscherm {name} vastleggen en de afbeelding naar het model van de agent sturen.",

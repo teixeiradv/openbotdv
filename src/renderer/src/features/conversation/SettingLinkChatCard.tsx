@@ -8,17 +8,11 @@ import {
   isAgentSettingLinkId,
 } from "@openbot/ui/features/conversation/agent-setting-links";
 import { SettingLinkCard } from "@openbot/ui/features/conversation/SettingLinkCard";
-import { CreditIcon } from "@openbot/ui/features/credits/CreditIcon";
-import { CreditsExplainerDialog } from "@openbot/ui/features/credits/CreditsExplainerDialog";
 import { useText } from "@openbot/ui/text";
-import { createSignal, Show } from "solid-js";
 import { usePlatform } from "../../platform";
-import { useCreditModels } from "../credits/credits-context";
-import { openCreditPrices } from "../servers/credit-prices";
 import { serverRoleCanAdminister } from "../servers/server-capabilities";
 import { appSettingLinkTarget } from "../settings/setting-link-targets";
 import { navItem } from "../settings/settings-tabs";
-import { conversationRuntime } from "./conversation-runtime";
 import { useConversationViewScope } from "./conversation-scope";
 import type { ConversationProps } from "./conversation-types";
 
@@ -42,38 +36,7 @@ export interface SettingLinkChatCardProps {
   appSettingOpener?: ConversationProps["appSettingOpener"];
 }
 
-function CreditsExplainerChatCard() {
-  const { t } = useText();
-  const { props } = useConversationViewScope();
-  const [open, setOpen] = createSignal(false);
-  const creditModels = useCreditModels();
-  return (
-    <>
-      <SettingLinkCard
-        title={t("billing.credits.explainer.title")}
-        path={[t("billing.credits.explainer.place"), t("app.rail.credits")]}
-        icon={<CreditIcon />}
-        onOpen={() => setOpen(true)}
-      />
-      <CreditsExplainerDialog
-        open={open()}
-        onOpenChange={setOpen}
-        models={creditModels()}
-        onOpenPrices={() => openCreditPrices(conversationRuntime(props).openUrl)}
-      />
-    </>
-  );
-}
-
 export function SettingLinkChatCard(props: SettingLinkChatCardProps) {
-  return (
-    <Show when={props.settingId !== "credits.explainer"} fallback={<CreditsExplainerChatCard />}>
-      <SettingRowChatCard {...props} />
-    </Show>
-  );
-}
-
-function SettingRowChatCard(props: SettingLinkChatCardProps) {
   const { t } = useText();
   const platform = usePlatform();
   const view = useConversationViewScope();
@@ -100,7 +63,6 @@ function SettingRowChatCard(props: SettingLinkChatCardProps) {
         note: agent ? undefined : t("chat.settingLink.agentChatOnly"),
       };
     }
-    if (settingId === "credits.explainer") return { title: "", path: [], open: undefined, note: undefined };
     const target = appSettingLinkTarget(settingId, platform.appInfo()?.platform);
     const open = props.appSettingOpener?.(settingId);
     return {

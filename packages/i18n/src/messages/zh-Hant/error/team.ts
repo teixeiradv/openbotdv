@@ -138,7 +138,6 @@ export const messages = {
   "error.team.claudeUserSetupUnsupported": "目前連線不支援 Claude Code 配置開關。",
   "error.team.claudeCompactWindowUnsupported": "此連線不支援 Claude 壓縮大小。",
   "error.team.cacheExpiryCompactionUnsupported": "此連線不支援在快取過期前壓縮。",
-  "error.team.mediaApprovalCreditsUnsupported": "此連線不支援點數審批額度。",
   "error.team.mediaApprovalCreditsInvalid": "請輸入 0 到 100,000 之間的整數點數。",
   "error.team.providerEnvironmentUnsupported": "此連線不支援提供方變數。",
   "error.team.modelVisibilityUnsupported": "目前連線不支援模型清單。",
@@ -205,8 +204,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "此連線不支援背景程序。",
   "error.team.providerUseUnsupported": "目前連線不支援開啟和關閉供應商。",
   "error.team.providerUseInvalid": "該供應商沒有開關。",
-  "error.team.mediaApprovalChoiceUnsupported": "此伺服器不支援在媒體審批中選擇模型。請更新伺服器上的 OpenBot。",
-  "error.team.mediaApprovalChoiceInvalid": "媒體審批的選擇無效。",
   "error.team.remoteChatContentUnsupported": "此連線不支援遠端內容設定。請更新伺服器上的 OpenBot。",
   "error.team.remoteChatContentRequired": "遠端內容設定必須為開啟或關閉。",
 } as const satisfies PartialTranslation<typeof source>;

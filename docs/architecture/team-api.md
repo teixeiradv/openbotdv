@@ -674,6 +674,12 @@ applies to the Claude processes that start after it, and the host sends the prov
 open settings pages read it again. `src/main/team-api/route-claude-compact-window.ts` owns them.
 Without the capability a client hides the row for that host.
 
+The desktop host no longer serves the OpenBot credits capabilities `media-approval-credits-v1`,
+`media-approval-choice-v1`, `openbot-credits-events-v1`, `workflows-credit-media-v1` and
+`workflows-credit-media-unavailable-v1`, and the desktop client and the web client no longer call them.
+Their codecs and registry entries stay, so that peers in the support window still decode them. The
+two paragraphs below record the released wire format.
+
 The optional `media-approval-credits-v1` capability (protocol 10 only) adds
 `POST /v1/admin/host/media-approval-credits` (empty request) and
 `POST /v1/admin/host/media-approval-credits/update` (`agents` and `askWhenBlocked`: booleans;
