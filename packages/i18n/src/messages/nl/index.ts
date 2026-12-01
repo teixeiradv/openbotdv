@@ -20,6 +20,7 @@ import { messages as dialog } from "./dialog";
 import { messages as extension } from "./extension";
 import { messages as files } from "./files";
 import { messages as importAgent } from "./import";
+import { messages as infraCatalog } from "./infraCatalog";
 import { messages as island } from "./island";
 import { messages as marketplace } from "./marketplace";
 import { messages as mcp } from "./mcp";
@@ -106,4 +107,5 @@ export const nl = {
   ...uiBlock,
   ...sitePage,
   ...crm,
+  ...infraCatalog,
 } as const satisfies PartialTranslation<AppMessages>;

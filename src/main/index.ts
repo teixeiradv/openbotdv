@@ -99,9 +99,11 @@ import { registerIpcGroups } from "./ipc/define-ipc-group";
 import { dynamicIslandIpcHandlers } from "./ipc/dynamic-island-handlers";
 import { eventsIpcHandlers } from "./ipc/events-handlers";
 import { githubConnectorIpcHandlers } from "./ipc/github-connector-handlers";
+import { githubReposIpcHandlers } from "./ipc/github-repos-handlers";
 import { hostAdminIpcHandlers } from "./ipc/host-admin-handlers";
 import { hostedServerIpcHandlers } from "./ipc/hosted-server-handlers";
 import { hostedSiteIpcHandlers } from "./ipc/hosted-site-handlers";
+import { infraCatalogIpcHandlers } from "./ipc/infra-catalog-handlers";
 import { instanceTransferIpcHandlers } from "./ipc/instance-transfer-handlers";
 import { licenseIpcHandlers } from "./ipc/license-handlers";
 import { linkAccountIpcHandlers } from "./ipc/link-account-handlers";
@@ -853,6 +855,7 @@ function registerIpcHandlers({
   startup,
   workflows,
   workflowGitHub,
+  githubRepos,
   crm,
   routineResults,
 }: ApplicationServices): void {
@@ -1050,6 +1053,8 @@ function registerIpcHandlers({
       translate: language.translate,
     }),
     ...crmIpcHandlers({ crm, remoteServers }),
+    ...githubReposIpcHandlers({ githubRepoSearch: githubRepos.search, githubRepoDownload: githubRepos.download }),
+    ...infraCatalogIpcHandlers(),
     ...routineResultIpcHandlers({ routineResults, remoteServers }),
     ...channelMemoryIpcHandlers({ service, remoteServers }),
     ...channelRoutineIpcHandlers({ service, remoteServers }),

@@ -2,6 +2,7 @@ import { AppLogo, type AppLogoVariant, ProviderLogo } from "@openbot/brand";
 import type { CreditMediaModel } from "@openbot/contracts/credit-media";
 import { usagePaceRemainingPercent, usageTone } from "@openbot/team-client/plan-limits";
 import {
+  Blocks,
   Bot,
   BriefcaseBusiness,
   Button,
@@ -502,6 +503,7 @@ export type PageRailPage =
   | "library"
   | "providers"
   | "crm"
+  | "infra"
   | "marketplace"
   | "credits"
   | "settings";
@@ -514,6 +516,7 @@ export const PAGE_RAIL_PINNABLE_PAGES = [
   "library",
   "providers",
   "crm",
+  "infra",
 ] as const satisfies readonly PageRailPage[];
 export type PageRailPinnablePage = (typeof PAGE_RAIL_PINNABLE_PAGES)[number];
 
@@ -540,6 +543,7 @@ export interface PageRailProps {
   onProviders?: ((button: HTMLElement) => void) | undefined;
   onCrm?: ((button: HTMLElement) => void) | undefined;
   onCrmConnectors?: ((button: HTMLElement) => void) | undefined;
+  onInfra?: ((button: HTMLElement) => void) | undefined;
   onMarketplace?: (() => void) | undefined;
   onCredits?: (() => void) | undefined;
   creditBalance?: number | undefined;
@@ -790,6 +794,10 @@ export function PageRail(props: PageRailProps) {
         open: onCrm,
         menu: onConnectors && [{ label: t("crm.connectors.title"), icon: Plug, open: onConnectors }],
       });
+    }
+    const onInfra = props.onInfra;
+    if (onInfra) {
+      list.push({ id: "infra", label: t("infraCatalog.rail"), icon: Blocks, open: onInfra });
     }
     return list;
   });

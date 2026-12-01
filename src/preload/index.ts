@@ -329,7 +329,13 @@ import {
   decodeDynamicIslandPreference,
   decodeDynamicIslandPresentation,
 } from "./dynamic-island-decoding";
+import {
+  decodeGitHubRepoDownloadResult,
+  decodeGitHubRepoSearchResult,
+  decodeGitHubRepoTree,
+} from "./github-repos-decoding";
 import { decodeHostReleaseStatusFromMain } from "./host-release-decoding";
+import { decodeInfraCatalog } from "./infra-catalog-decoding";
 import { decodeMacAutomationResults } from "./mac-automation-decoding";
 import {
   decodeAddOrchestratorReply,
@@ -983,6 +989,14 @@ const openbotApi: OpenBotDesktopApi = {
     sourceSync: decodeCrmApplyResult,
     settings: decodeCrmSettings,
     setSettings: decodeCrmSettings,
+  }),
+  githubRepos: bridgeGroup(IPC_ENDPOINTS.githubRepos, {
+    search: decodeGitHubRepoSearchResult,
+    tree: decodeGitHubRepoTree,
+    download: decodeGitHubRepoDownloadResult,
+  }),
+  infraCatalog: bridgeGroup(IPC_ENDPOINTS.infraCatalog, {
+    list: decodeInfraCatalog,
   }),
   routineResults: bridgeGroup(IPC_ENDPOINTS.routineResults, {
     options: decodeRoutineResultOptions,

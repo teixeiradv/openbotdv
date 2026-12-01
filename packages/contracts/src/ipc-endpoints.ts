@@ -387,6 +387,14 @@ import type {
   ExternalLinkPreference,
 } from "./ipc-external-links";
 import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-github-connector";
+import type {
+  GitHubRepoDownloadInput,
+  GitHubRepoDownloadResult,
+  GitHubRepoSearchInput,
+  GitHubRepoSearchResult,
+  GitHubRepoTree,
+  GitHubRepoTreeInput,
+} from "./ipc-github-repos";
 import type { GithubSkillSource } from "./ipc-github-skills";
 import type { ApplyHermesImportInput, HermesImportPreview } from "./ipc-hermes-import";
 import type { HiddenAgentsSnapshot, SetAgentHiddenInput } from "./ipc-hidden-agents";
@@ -404,6 +412,7 @@ import type {
   PublishHostedSiteInput,
   ReplaceHostedSiteInput,
 } from "./ipc-hosted-sites";
+import type { InfraCatalog } from "./ipc-infra-catalog";
 import type {
   ApplyInstanceTransferInput,
   CopyInstanceAgentsInput,
@@ -1812,6 +1821,14 @@ export const IPC_ENDPOINTS = {
     settings: scopedQuery<CrmSettings>()("crm:settings"),
     setSettings: scopedRequest<CrmSettings, CrmSettings>()("crm:set-settings"),
   },
+  githubRepos: {
+    search: request<GitHubRepoSearchInput, GitHubRepoSearchResult>()("github-repos:search"),
+    tree: request<GitHubRepoTreeInput, GitHubRepoTree>()("github-repos:tree"),
+    download: request<GitHubRepoDownloadInput, GitHubRepoDownloadResult>()("github-repos:download"),
+  },
+  infraCatalog: {
+    list: request<undefined, InfraCatalog>()("infra-catalog:list"),
+  },
   routineResults: {
     options: scopedQuery<RoutineResultConnectionOption[], "required">()("routine-results:options"),
     destination: scopedRequest<RoutineResultRoutineInput, RoutineResultDestination | null, "required">()(
@@ -2178,6 +2195,8 @@ export const IPC_GROUP_PATHS = {
   routineFeed: "routineFeed",
   workflows: "workflows",
   crm: "crm",
+  githubRepos: "githubRepos",
+  infraCatalog: "infraCatalog",
   routineResults: "routineResults",
   billing: "billing",
   referral: "referral",

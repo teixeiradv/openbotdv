@@ -269,6 +269,9 @@ import { githubAppConfig } from "./github-connector-config";
 import { GitHubConnectorService } from "./github-connector-service";
 import { GitHubConnectorStore } from "./github-connector-store";
 import { GitHubRelay, receiveGitHubDelivery } from "./github-relay";
+import { githubRepoApi } from "./github-repo-api";
+import { type GitHubRepoDownloadService, githubRepoDownload } from "./github-repo-download";
+import { type GitHubRepoSearchService, githubRepoSearch } from "./github-repo-search";
 import { createGitHubRest, type WorkflowGitHubDirectory, workflowGitHubDirectory } from "./github-rest";
 import { githubSkillSource } from "./github-skill-source";
 import { hermesRoot } from "./hermes-import-reader";
@@ -727,6 +730,7 @@ export interface ApplicationServices {
   workflows: WorkflowsHandle;
   workflowFiles: WorkflowFileExporter;
   workflowGitHub: WorkflowGitHubDirectory;
+  githubRepos: { search: GitHubRepoSearchService; download: GitHubRepoDownloadService };
   crm: CrmHandle;
   routineResults: RoutineResultsHandle;
   providerRuntimes: ProviderRuntimeManager;
@@ -2569,6 +2573,21 @@ export async function createApplicationServices({
     download: (url, maxBytes) => downloadDiscordAttachment(url, maxBytes),
   });
   const workflowGitHub = workflowGitHubDirectory(() => githubConnector.workflowCatalog(), githubRest);
+  const githubReposApi = githubRepoApi({
+    fetch: (url, init) => fetch(url, init),
+    token: () => githubConnector.accessToken(),
+  });
+  const githubRepos = {
+    search: githubRepoSearch(githubReposApi),
+    download: githubRepoDownload({
+      api: githubReposApi,
+      agentWorkspace: (agentId) => {
+        const agent = service.listAgents().find((candidate) => candidate.id === agentId);
+        if (!agent) throw new Error(sourceText("error.githubRepos.agentMissing"));
+        return agent.workspacePath;
+      },
+    }),
+  };
   const workflowNotices = new EventEmitter<{ notice: [WorkflowNotice] }>();
   const workflowRuntime = await Effect.runPromise(
     createWorkflows({
@@ -4750,6 +4769,7 @@ export async function createApplicationServices({
     workflows: workflowRuntime,
     workflowFiles,
     workflowGitHub,
+    githubRepos,
     crm,
     routineResults: routineResultRuntime,
     providerRuntimes,

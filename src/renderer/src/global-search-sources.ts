@@ -1,4 +1,4 @@
-import { BookMarked, Bot, CalendarClock, Hash, Server, Sparkles, Store, UsersRound } from "@openbot/ui";
+import { Blocks, BookMarked, Bot, CalendarClock, Hash, Server, Sparkles, Store, UsersRound } from "@openbot/ui";
 import type {
   GlobalSearchAction,
   GlobalSearchFile,
@@ -37,7 +37,7 @@ export function useGlobalSearchSources(open: () => boolean) {
   const { activeServer } = useServers();
   const { openServerSettings } = useServerSettings();
   const { openAppSettings, setSkillsMarketplaceOpen } = useSettings();
-  const { openSchedule } = useUsage();
+  const { openSchedule, openInfra } = useUsage();
   const [routines, setRoutines] = createSignal<GlobalSearchRoutine[]>([]);
   const [routinesLoading, setRoutinesLoading] = createSignal(false);
   let routineRequest = 0;
@@ -147,6 +147,13 @@ export function useGlobalSearchSources(open: () => boolean) {
           group: "actions",
           icon: CalendarClock,
           run: () => openSchedule(server.id, globalSearchOpener()),
+        });
+        list.push({
+          id: "infra-catalog",
+          label: t("infraCatalog.open"),
+          group: "actions",
+          icon: Blocks,
+          run: () => openInfra(server.id, globalSearchOpener()),
         });
       }
       for (const item of navItems) {
