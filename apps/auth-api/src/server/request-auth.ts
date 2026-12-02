@@ -7,7 +7,6 @@ import { Effect } from "effect";
 import { isAccessToken } from "./access-tokens";
 import { type AccountAnalytics, createAccountAnalytics } from "./account-analytics";
 import { AccountAttribution } from "./account-attribution";
-import { withAccountLiveCredits } from "./account-live";
 import { adminTokenMatches } from "./admin-token";
 import { AgentMarketplace, AgentMarketplaceError } from "./agent-marketplace";
 import { AgentTemplates } from "./agent-templates";
@@ -20,12 +19,10 @@ import {
   isStrictAccountWrite,
   readStoreReviewSignIn,
 } from "./auth-service";
-import { billingD1 } from "./billing-d1";
 import { BillingError, type BillingService } from "./billing-service";
 import { cloudflareAccessAllows } from "./cloudflare-access";
 import { CompanySignInError, CompanySignInService } from "./company-sign-in";
 import type { ContactMessageServices } from "./contact-message";
-import { type CreditMediaPayer, CreditMediaService } from "./credit-media-service";
 import { CustomServerOffers } from "./custom-server-offers";
 import { D1AuthRepository } from "./d1-auth-repository";
 import { DiscordAppError, DiscordAppService } from "./discord-app";
@@ -59,7 +56,6 @@ import {
   type MarketplaceMutationKind,
   MarketplaceRateLimitError,
 } from "./marketplace-request-policy";
-import { mediaGatewayFromBinding } from "./media-gateway";
 import {
   type NearIntentsOwner,
   NearIntentsRelay,
@@ -89,14 +85,13 @@ import {
 import { WatchSessionStoreError, WatchSessions } from "./watch-sessions";
 
 function accountAnalytics(bindings: WorkerBindings): AccountAnalytics {
-  const analytics = createAccountAnalytics({
+  return createAccountAnalytics({
     clientId: bindings.OPENPANEL_CLIENT_ID,
     clientSecret: bindings.OPENPANEL_CLIENT_SECRET,
     fetch: (input, init) => fetch(input, init),
     schedule,
     database: bindings.DB,
   });
-  return withAccountLiveCredits(analytics, bindings, schedule);
 }
 
 export function requestAccountAnalytics(): AccountAnalytics {
@@ -193,33 +188,6 @@ export function requestReferrals(): Referrals {
   return new Referrals({ database: requireWorkerBindings(env).DB });
 }
 
-export function requestCreditMedia(): CreditMediaService {
-  const bindings = requireWorkerBindings(env);
-  return new CreditMediaService({
-    database: bindings.DB,
-    billing: billingD1(bindings),
-    gateway: mediaGatewayFromBinding(bindings.MEDIA_GATEWAY),
-    now: () => Date.now(),
-    analytics: accountAnalytics(bindings),
-  });
-}
-
-export const requestCreditMediaPayer = Effect.fn("CreditMedia.requestPayer")(function* (request: Request) {
-  const hostId = request.headers.get(CREDIT_MEDIA_HOST_HEADER);
-  const machineToken = request.headers.get(CREDIT_MEDIA_HOST_TOKEN_HEADER);
-  if (hostId || machineToken) {
-    if (!hostId || !machineToken || hostId.length > 200 || machineToken.length > 512)
-      return yield* new RemoteControlPlaneError(401, "host_unauthorized", "The host credential is invalid.");
-    yield* requestRemoteControlPlane().authenticateHost(hostId, machineToken);
-    const payer: CreditMediaPayer = { wallet: "server", serverId: hostId };
-    return { payer, actorUserId: null };
-  }
-  const user = yield* requestUser(request);
-  if (!user) return null;
-  const payer: CreditMediaPayer = { wallet: "personal", userId: user.id };
-  return { payer, actorUserId: user.id };
-});
-
 export const requestNearIntentsOwner = Effect.fn("NearIntents.requestOwner")(function* (request: Request) {
   const hostId = request.headers.get(CREDIT_MEDIA_HOST_HEADER);
   const machineToken = request.headers.get(CREDIT_MEDIA_HOST_TOKEN_HEADER);
@@ -255,15 +223,6 @@ export function nearIntentsErrorResponse(error: unknown): Response {
   return nearIntentsRelayErrorResponse(
     new NearIntentsRelayError(503, "wallet_service_unavailable", "The crypto wallet service is not available."),
   );
-}
-
-export function creditMediaErrorResponse(error: unknown): Response {
-  if (error instanceof BillingError) {
-    const response = apiError(error.status, error.code, error.message);
-    if (error.code === "media_busy") response.headers.set("Retry-After", "10");
-    return response;
-  }
-  return remoteControlPlaneErrorResponse(error);
 }
 
 export function requestBillingService(): BillingService | null {

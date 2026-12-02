@@ -82,18 +82,6 @@ after no use, starts, becomes ready after a start, changes its machine, stops at
 It also sends these events for a license: a Checkout starts, the license starts, its number of
 users goes up or down, its renewal is cancelled or resumed, it ends, or its payment succeeds, fails,
 is refunded or is disputed.
-It also sends an event when your OpenBot credits change: a credits Checkout starts, is paid or
-expires, a refund or a lost dispute takes credits back, you move credits to or from a server, you
-redeem a credit code, a license gives free monthly credits or they expire, or a workflow step or an agent's image or video
-tool that uses OpenBot credits starts, is charged or ends with no charge. A credits event has your account ID (for a server step
-that no member started, or a server's free credits, the account ID of the server owner), whether
-the credits are personal or a server's, the number of credits, the currency and amount of a
-payment, and for a generation the model, its kind (image or video), the resolution, duration,
-number of results and audio setting that the step asked for, and the outcome. Each try to redeem a
-credit code also sends an event with its result (for example redeemed, wrong code, ended, used, or
-too many tries), the limit that stopped it, whether the code is for one account or for more, and the
-campaign name that OpenBot gave the code. It does not have the prompt, the pictures, the result, the
-job, the credit code, your network address, or the server ID.
 Each event has your account ID and only fixed values: the action, whether it is a server plan or a
 license, the plan, the number of license users, the billing period, the currency, the amount that
 Stripe reports, the place in the app where the plans were opened, the server size, the start reason,
@@ -101,7 +89,7 @@ how long a start took, and an error code. It has
 no email, name, Stripe ID or server ID, except the payment history event below. The desktop analytics setting does not stop these events,
 because the account service sends them and not your computer.
 When you pay for a plan or a license (it starts, each payment succeeds, it changes, or its renewal
-is cancelled or resumed), or when you buy credits, the account service also sets your normalized account email on the OpenPanel
+is cancelled or resumed), the account service also sets your normalized account email on the OpenPanel
 profile of your account ID, as the apps do at sign-in. It does this also when product analytics is
 off on your devices, so that the paid account is not anonymous in the sales data. The email is not
 copied into the events.
@@ -533,41 +521,11 @@ The service stores:
   and whether it ends at the period end. For a license, it keeps the same fields and the number of
   users in place of the plan. The service also keeps the ID, type and receive time of each
   Stripe webhook event for 7 days, to ignore a repeated event. These records hold no card data.
-- OpenBot credits: for each credit purchase, the Stripe Checkout Session ID, the account, the server
-  that gets the credits (when one is selected), the number of credits, the currency, the amount, the
-  Stripe payment ID, the status and the times. For each purchase, move, reversal, use, free monthly
-  grant and expiry, the service keeps a ledger entry: the amount, the account or server whose balance changes, the account that
-  made the change, and the time. A balance is the sum of its entries. Deleting the account removes
-  its purchases and the entries of its own balance. The entries of a server stay with the server,
-  without the ID of the deleted account. For each image or video that OpenBot credits pay for, the
-  service keeps a hold record: the job ID, the account or server that pays, the account that started
-  it, the model, the credits held and charged, the result (completed, failed, canceled, refused or
-  expired), whether welcome credits paid for it, the media generation processor and its job ID, and
-  the times. It keeps no prompt, picture or result file. Deleting the account removes the hold records of its own balance. For the free
-  monthly credits of a paid license, it keeps a grant record: the license, the account or server that
-  has them, the credits given and left, and the start and end times. Deleting the account removes the
-  grant records of its own balance. The 10 welcome credits of each account have a grant record of the
-  same kind, without a license.
-  For credit codes, it keeps the SHA-256 hash of each code, never the code itself, with the credits,
-  the number of uses, the end date, and a campaign name and a note from OpenBot. For each redemption it
-  keeps the code, the account, the server that got the credits (when one is selected), the grant and
-  the time, and a grant record as for free monthly credits. To stop guessing and abuse, it counts the
-  tries and the wrong codes of each account and of each network address (an IPv6 address to its /64
-  network) in the current hour. With each count it keeps only a SHA-256 hash of the account ID or the
-  network address, never the address, and it deletes the counts when the hour ends. Deleting the
-  account removes its redemptions.
-  Settings > Billing shows an account the ledger entries and holds of its own balance and of the
-  servers where it is a member. The owner and the admins of a server see all of the server's entries,
-  with the names of the accounts that acted. Other members see only the entries that they made. No
-  email address is shown.
-  The service also keeps a credit audit record for each credit change and each failed credit action:
-  checkouts that open or expire, purchases, moves, reversals, free credits, holds, starts, charges and
-  releases, redemptions, and refused checkouts, moves, redemptions and generations. A record has the action, the result and the
-  error code, the account or server, the account that acted, the credits, the model, the job, Checkout
-  Session or Stripe object ID, and for a generation that the processor refused, the HTTP status and error
-  code of the processor. It keeps no prompt, picture, result file, credit code, card data or email address. The
-  service deletes a record after 400 days. Deleting the account removes the records of its own balance,
-  and removes the account from the records of a server.
+- OpenBot credits records from before the account service stopped OpenBot credits: purchases,
+  ledger entries, holds, free and welcome credit grants, credit code redemptions and audit records.
+  The service no longer adds, reads, shows or deletes them by age. Deleting the account removes the
+  records of its own balance and removes the account from the records of a server. The records of a
+  server's balance stay when the server is deleted.
 - for the EU VAT limit: for each paid invoice of a consumer in an EU country other than Poland, the
   Stripe invoice ID, the year, the country and the net amount in euro, with no account ID. The service
   deletes them after the end of the next year.

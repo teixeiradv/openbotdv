@@ -3,7 +3,6 @@ import { REMOTE_AUTH_EVENT_DELIVERED, REMOTE_AUTH_EVENT_RETENTION_MS } from "./r
 import { SESSION_CHANGES_RETENTION_MS } from "./session-cache";
 
 const RATE_LIMIT_WINDOW_MS = 15 * 60_000;
-const CREDIT_CODE_LIMIT_WINDOW_MS = 60 * 60_000;
 const RATE_LIMIT_PRUNE_CHUNK = 1_000;
 const RATE_LIMIT_PRUNE_CHUNKS_PER_RUN = 10;
 const AUTH_RETENTION_CHUNK = 500;
@@ -12,7 +11,6 @@ const AUTH_RETENTION_CHUNKS_PER_OPERATION = 20;
 export interface AuthRetentionResult {
   challenges: number;
   sessions: number;
-  creditCodeLimits: number;
   teamTickets: number;
   remoteSessions: number;
   watchSessions: number;
@@ -50,7 +48,6 @@ export function authRetentionOperations(now: number): AuthRetentionOperation[] {
     expiredBefore("challenges", "email_login_challenges", "expires_at", now),
     expiredBefore("sessions", "auth_sessions", "expires_at", now),
     marked("sessions", "auth_sessions", "revoked_at"),
-    expiredBefore("creditCodeLimits", "credit_code_limits", "window_start", now - CREDIT_CODE_LIMIT_WINDOW_MS),
     expiredBefore("teamTickets", "team_auth_tickets", "expires_at", now),
     marked("teamTickets", "team_auth_tickets", "consumed_at"),
     expiredBefore("remoteSessions", "remote_sessions", "expires_at", remoteCutoff),
@@ -124,7 +121,6 @@ const prune = Effect.fn("AuthRetention.prune")(function* (now: number, sessionUs
   const deleted: AuthRetentionResult = {
     challenges: 0,
     sessions: 0,
-    creditCodeLimits: 0,
     teamTickets: 0,
     remoteSessions: 0,
     watchSessions: 0,

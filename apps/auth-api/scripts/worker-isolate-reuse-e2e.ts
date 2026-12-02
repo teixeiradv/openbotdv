@@ -252,7 +252,6 @@ const sessionTicket: LoadedRoute = await import(join(SRC, "routes/v2/remote/sess
 const slackRoute: LoadedRoute = await import(join(SRC, "routes/v2/remote/hosts/$hostId/slack-route.ts"));
 const discordRoute: LoadedRoute = await import(join(SRC, "routes/v2/remote/hosts/$hostId/discord-route.ts"));
 const browser: LoadedRoute = await import(join(SRC, "routes/api/browser/$.ts"));
-const credits: LoadedRoute = await import(join(SRC, "routes/v1/me/credits/index.ts"));
 const { createWorkerHandler } = await import(join(SRC, "server/worker-handler.ts"));
 const { requireWorkerBindings } = await import(join(SRC, "server/types.ts"));
 
@@ -287,31 +286,12 @@ const app = createWorkerHandler((request: Request) => {
       params: { hostId: decodeURIComponent(hostRoute[1]) },
     });
   if (url.pathname.startsWith("/api/browser/")) return handlerOf(browser, "ANY")({ request, params: {} });
-  if (url.pathname === "/v1/me/credits" && request.method === "GET")
-    return handlerOf(credits, "GET")({ request, params: {} });
   return new Response("not found", { status: 404 });
 });
 
-const Expiring = Schema.Struct({ credits: Schema.Number, expiresAt: Schema.Number });
 const Body = Schema.Struct({
   error: Schema.optional(Schema.Struct({ code: Schema.String })),
   ticket: Schema.optional(Schema.String),
-  available: Schema.optional(Schema.Boolean),
-  currency: Schema.optional(Schema.String),
-  balance: Schema.optional(Schema.Number),
-  welcome: Schema.optional(Schema.Number),
-  expiring: Schema.optional(Expiring),
-  servers: Schema.optional(
-    Schema.Array(
-      Schema.Struct({
-        serverId: Schema.String,
-        name: Schema.String,
-        role: Schema.String,
-        balance: Schema.Number,
-        expiring: Schema.optional(Expiring),
-      }),
-    ),
-  ),
   user: Schema.optional(Schema.Struct({ id: Schema.String })),
   hosts: Schema.optional(Schema.Array(Schema.Struct({ hostId: Schema.String }))),
 });
@@ -334,13 +314,6 @@ interface Outcome {
   code: string | null;
   bookmark: string | null;
   ticket: boolean;
-  credits: {
-    available: boolean | null;
-    balance: number | null;
-    welcome: number | null;
-    expiring: typeof Expiring.Type | null;
-    servers: { serverId: string; role: string; balance: number }[] | null;
-  } | null;
   counts: Counts;
   queries: string[];
 }
@@ -364,16 +337,6 @@ async function send(path: string, init: RequestInit): Promise<Outcome> {
     code: body.error?.code ?? null,
     bookmark: response.headers.get(ACCOUNT_BOOKMARK_HEADER),
     ticket: typeof body.ticket === "string" && body.ticket.split(".").length === 3,
-    credits:
-      body.balance === undefined
-        ? null
-        : {
-            available: body.available ?? null,
-            balance: body.balance,
-            welcome: body.welcome ?? null,
-            expiring: body.expiring ?? null,
-            servers: body.servers?.map(({ serverId, role, balance }) => ({ serverId, role, balance })) ?? null,
-          },
     counts: {
       statements: world.queries.length,
       roundTrips: roundTrips(world.queries),
@@ -397,10 +360,6 @@ function bearer(bookmark: string | null = null): Record<string, string> {
   return { Authorization: `Bearer ${accountToken}`, ...(bookmark ? { [ACCOUNT_BOOKMARK_HEADER]: bookmark } : {}) };
 }
 
-function creditsRequest(bookmark: string | null = null) {
-  return send("/v1/me/credits", { headers: bearer(bookmark) });
-}
-
 function ticketRequest() {
   return send(`/v2/remote/sessions/${SESSION}/ticket`, {
     method: "POST",
@@ -421,14 +380,10 @@ function browserRequest(path: string) {
   return send(`/api/browser/${path}`, { headers: { Cookie: `__Host-openbot-web=${accountToken}` } });
 }
 
-interface Seed {
-  welcome?: boolean;
-}
-
 let accountToken = TOKEN;
 let accountCount = 0;
 
-function seededWorld(seed: Seed = {}): World {
+function seededWorld(): World {
   accountCount += 1;
   accountToken = `${TOKEN}-${accountCount}`;
   const next = new World();
@@ -458,179 +413,17 @@ function seededWorld(seed: Seed = {}): World {
     NOW + DAY_MS,
     tokenHash(accountToken),
   );
-  const ledger =
-    "INSERT INTO credit_ledger(entry_id, user_id, server_id, amount_tenths, kind, reference, created_at) VALUES (?, ?, ?, ?, ?, ?, 1)";
-  next.both(ledger, "purchase-1", "user", null, 500, "purchase", "purchase-1");
-  next.both(ledger, "spend-1", "user", null, -120, "spend", "job-0");
-  next.both(ledger, "grant:license-1", "user", null, 200, "grant", "license-1");
-  next.both(ledger, "server-purchase-1", null, "host-1", 300, "purchase", "server-purchase-1");
-  next.both(
-    "INSERT INTO credit_grants(grant_id, user_id, server_id, credits_tenths, remaining_tenths, source, scope, starts_at, expires_at, created_at) VALUES ('license-1', 'user', NULL, 200, 200, 'license', 'all', 1, ?, 1)",
-    NOW + DAY_MS,
-  );
-  next.both(
-    "INSERT INTO credit_holds(job_id, user_id, model_id, credits_tenths, created_at, check_at, expires_at) VALUES ('job-1', 'user', 'model', 30, 1, ?, ?)",
-    NOW + DAY_MS,
-    NOW + DAY_MS,
-  );
-  if (seed.welcome !== false) {
-    next.both(
-      "INSERT INTO credit_grants(grant_id, user_id, server_id, credits_tenths, remaining_tenths, source, scope, starts_at, expires_at, created_at) VALUES ('welcome:user', 'user', NULL, 100, 100, 'welcome', 'welcome', 1, ?, 1)",
-      Date.UTC(9999, 11, 31),
-    );
-    next.both(ledger, "grant:welcome:user", "user", null, 100, "grant", "welcome:user");
-  }
   return next;
 }
 
 const REVOKE_AUTH = "UPDATE auth_sessions SET revoked_at = 1 WHERE id = 'auth-1'";
 const EXPIRE_AUTH = "UPDATE auth_sessions SET expires_at = 1 WHERE id = 'auth-1'";
 const REVOKE_MEMBERSHIP = "UPDATE remote_memberships SET status = 'revoked' WHERE membership_id = 'membership-1'";
-const LATE_PURCHASE =
-  "INSERT INTO credit_ledger(entry_id, user_id, server_id, amount_tenths, kind, reference, created_at) VALUES ('purchase-2', 'user', NULL, 1000, 'purchase', 'purchase-2', 2)";
 
 const results: Record<string, Outcome> = {};
 function record(name: string, outcome: Outcome): Outcome {
   results[name] = outcome;
   return outcome;
-}
-
-const SERVER = [{ serverId: "host-1", role: "member", balance: 30 }];
-const EXPIRING = { credits: 20, expiresAt: NOW + DAY_MS };
-
-function creditsAre(
-  outcome: Outcome,
-  expected: { balance: number; welcome: number | null; servers: typeof SERVER | [] },
-): boolean {
-  return (
-    outcome.status === 200 &&
-    outcome.credits?.available === false &&
-    outcome.credits.balance === expected.balance &&
-    outcome.credits.welcome === expected.welcome &&
-    JSON.stringify(outcome.credits.expiring) === JSON.stringify(EXPIRING) &&
-    JSON.stringify(outcome.credits.servers) === JSON.stringify(expected.servers)
-  );
-}
-
-async function creditCases() {
-  world = seededWorld();
-  const valid = record("credits: valid session with the welcome grant", await creditsRequest());
-  check(
-    "credits: a valid session gets the exact balances",
-    creditsAre(valid, { balance: 65, welcome: 10, servers: SERVER }),
-    valid,
-  );
-  check(
-    "credits: the account reads use two round trips (main, then billing server balances) and no welcome-grant SELECT",
-    valid.counts.accountRoundTrips === 2 &&
-      valid.counts.primaryWrites === 0 &&
-      !valid.queries.some((query) => query.includes("SELECT 1 AS issued FROM credit_grants")),
-    valid.counts,
-  );
-  check("credits: the route builds no control plane", valid.counts.controlPlaneBuilds === 0, valid.counts);
-
-  world = seededWorld({ welcome: false });
-  const first = record("credits: first visit issues the welcome grant", await creditsRequest());
-  check(
-    "credits: a first visit issues the welcome grant and shows it in the balance",
-    creditsAre(first, { balance: 65, welcome: 10, servers: SERVER }) && first.counts.primaryWrites === 3,
-    first,
-  );
-  const second = record("credits: second visit after the welcome grant", await creditsRequest(first.bookmark));
-  check(
-    "credits: the next visit with the returned bookmark writes nothing and uses two account round trips",
-    first.bookmark !== null &&
-      creditsAre(second, { balance: 65, welcome: 10, servers: SERVER }) &&
-      second.counts.primaryWrites === 0 &&
-      second.counts.accountRoundTrips === 2,
-    second,
-  );
-  const noBookmark = record("credits: next visit with no bookmark on a stale replica", await creditsRequest());
-  check(
-    "credits: the next visit with no bookmark on a stale replica shows the welcome grant once and adds no grant",
-    creditsAre(noBookmark, { balance: 65, welcome: 10, servers: SERVER }) &&
-      world.primary.prepare("SELECT COUNT(*) AS count FROM credit_ledger WHERE reference = 'welcome:user'").get()
-        ?.count === 1,
-    noBookmark,
-  );
-
-  world = seededWorld();
-  world.both(REVOKE_AUTH);
-  const revoked = record("credits: revoked account session", await creditsRequest());
-  check(
-    "credits: a revoked account session gets 401",
-    revoked.status === 401 && revoked.code === "unauthorized",
-    revoked,
-  );
-
-  world = seededWorld();
-  world.both(EXPIRE_AUTH);
-  const expired = record("credits: expired account session", await creditsRequest());
-  check(
-    "credits: an expired account session gets 401",
-    expired.status === 401 && expired.code === "unauthorized",
-    expired,
-  );
-
-  world = seededWorld();
-  world.both(REVOKE_MEMBERSHIP);
-  const missing = record("credits: missing membership", await creditsRequest());
-  check(
-    "credits: a revoked membership hides the server wallet",
-    creditsAre(missing, { balance: 65, welcome: 10, servers: [] }),
-    missing,
-  );
-
-  world = seededWorld();
-  world.replicaOnly("DELETE FROM auth_sessions WHERE id = 'auth-1'");
-  world.primaryOnly("UPDATE auth_sessions SET last_used_at = last_used_at WHERE id = 'auth-1'");
-  const fresh = record(
-    "credits: just-created session missing on the replica",
-    await creditsRequest(bookmarkAt(world.primaryVersion)),
-  );
-  check(
-    "credits: a just-created session that the replica does not have reads the primary",
-    creditsAre(fresh, { balance: 65, welcome: 10, servers: SERVER }) && fresh.counts.replicaReads === 0,
-    fresh,
-  );
-
-  world = seededWorld();
-  world.primaryOnly(LATE_PURCHASE);
-  const staleOld = record("credits: stale replica with an older bookmark", await creditsRequest(bookmarkAt(1)));
-  check(
-    "credits: an older bookmark can read the stale replica, as before",
-    creditsAre(staleOld, { balance: 65, welcome: 10, servers: SERVER }) && staleOld.counts.primaryReads === 0,
-    staleOld,
-  );
-  const staleNew = record(
-    "credits: stale replica with the newest bookmark",
-    await creditsRequest(bookmarkAt(world.primaryVersion)),
-  );
-  check(
-    "credits: the newest bookmark reads the primary and shows the late purchase",
-    creditsAre(staleNew, { balance: 165, welcome: 10, servers: SERVER }) && staleNew.counts.replicaReads === 0,
-    staleNew,
-  );
-
-  world = seededWorld({ welcome: false });
-  world.primaryOnly(
-    "INSERT INTO credit_grants(grant_id, user_id, server_id, credits_tenths, remaining_tenths, source, scope, starts_at, expires_at, created_at) VALUES ('welcome:user', 'user', NULL, 100, 100, 'welcome', 'welcome', 1, ?, 1)",
-    Date.UTC(9999, 11, 31),
-  );
-  world.primaryOnly(
-    "INSERT INTO credit_ledger(entry_id, user_id, server_id, amount_tenths, kind, reference, created_at) VALUES ('grant:welcome:user', 'user', NULL, 100, 'grant', 'welcome:user', 1)",
-  );
-  const staleWelcome = record(
-    "credits: stale replica does not show a welcome grant from another device",
-    await creditsRequest(bookmarkAt(1)),
-  );
-  check(
-    "credits: a welcome grant that only the primary has is not issued again",
-    creditsAre(staleWelcome, { balance: 65, welcome: 10, servers: SERVER }) &&
-      world.primary.prepare("SELECT COUNT(*) AS count FROM credit_ledger WHERE reference = 'welcome:user'").get()
-        ?.count === 1,
-    staleWelcome,
-  );
 }
 
 async function ticketCases() {
@@ -744,7 +537,6 @@ async function browserCases() {
 }
 
 try {
-  await creditCases();
   await ticketCases();
   await hostRouteCases();
   await browserCases();

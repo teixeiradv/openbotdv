@@ -42,8 +42,8 @@ table, IPC channel or product string, or when a term in the code disagrees with 
   `CreditsState`, `CreditServerWallet`, `v1/me/credits`, D1 `credit_purchases` and
   `credit_ledger`, Stripe lookup keys `openbot_credits_<n>`). They are not the Stripe customer
   credit of invite links (`billing-referral.ts`), the usage credits of `usage-credits-v1`, or the media credits of a provider
-  (`mediaCredits`). The desktop app and the web client no longer use them; the `credits.*` IPC group
-  is removed.
+  (`mediaCredits`). The desktop app, the web client and the account service no longer use them: the
+  `credits.*` IPC group and the `v1/me/credits` routes are removed, and D1 keeps the old tables.
 - **server**: a joined team server (`ServerSummary`, `servers:*`), the local Team API host
   (`HostStatus`, `host:*`, `src/main/team-api-server.ts`), the account API (`apps/auth-api`,
   `auth:*`), or an MCP server (`createSdkMcpServer`).

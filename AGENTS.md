@@ -77,8 +77,8 @@ adding a module or moving ownership between workspaces.
 - Cloudflare holds accounts, avatars, host configuration, memberships, invitations, and logical
   sessions; it does not hold chats, files, or commands. It also holds the signed JavaScript bundles
   of mobile over-the-air updates (`apps/mobile-updates`), which are public code and have no user data.
-  The desktop app and the web client no longer use OpenBot credits: no workflow step or agent sends
-  prompts or pictures to the account service media routes (`/v1/media/*`) or the media gateway.
+  The desktop app, the web client and the account service no longer have OpenBot credits: no
+  workflow step or agent sends prompts or pictures to the account service or a media gateway.
   Exception: the crypto wallet sends its NEAR Intents Agent API calls through the account service
   (`/v1/near/*`), which adds the partner key (`NEAR_INTENTS_PARTNER_KEY`, a secret). It passes them
   through in transit only, and keeps only the wallet ID, its owner and its creation time in D1. It

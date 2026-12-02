@@ -4,7 +4,6 @@ import { dirname, join, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { ACCOUNT_BOOKMARK_HEADER } from "@openbot/contracts/account-bookmark";
 import { Effect, Exit } from "effect";
-import { BillingService } from "../src/server/billing-service";
 import { withD1RequestSession } from "../src/server/d1-request-session";
 import { HostedServerService } from "../src/server/hosted-server-service";
 import { RemoteControlPlane, type RemoteResumeClaims } from "../src/server/remote-control-plane";
@@ -192,14 +191,6 @@ function hostClaims(hostId: string): RemoteResumeClaims {
 
 const database = staleReplicaD1(primary, replica);
 const plane = new RemoteControlPlane({ DB: database, ...ticketKeys }, { now: () => clock.now });
-const billing = new BillingService({
-  database,
-  billing: database,
-  secretKey: "sk_test_none",
-  webhookSecret: null,
-  fetch: async () => Response.json({ object: "list", data: [], has_more: false }),
-  now: () => clock.now,
-});
 const hosted = new HostedServerService(
   {
     DB: database,
@@ -347,9 +338,6 @@ const measured: Record<string, number> = {
   ),
   "member list": await measure("member list", async () =>
     Boolean(await value(plane.listMembers("member", "host-measure"))),
-  ),
-  "credits state": await measure("credits state", async () =>
-    Boolean(await value(billing.credits.getState("member", "replica"))),
   ),
   "pool assignment poll": await measure("pool assignment poll", () =>
     pollWithLaggedReplica("leaseweb:100", POOL_TOKEN_100),

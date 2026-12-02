@@ -7,14 +7,6 @@ import {
   type BillingPlanId,
   isBillingAmount,
 } from "@openbot/contracts/billing";
-import {
-  CREDIT_MEDIA_KINDS,
-  CREDIT_MEDIA_WALLETS,
-  type CreditMediaGenerationKind,
-  type CreditMediaWallet,
-  isCreditMediaModelId,
-} from "@openbot/contracts/credit-media";
-import type { CreditTransferDirection } from "@openbot/contracts/credits";
 import { FIRST_TOUCH_CAMPAIGN_FIELDS, type FirstTouch, parseFirstTouch } from "@openbot/contracts/first-touch";
 import {
   HOSTED_SERVER_ENTRY_POINTS,
@@ -29,17 +21,10 @@ import { TEAM_CLIENT_KINDS, type TeamClientUseKind } from "@openbot/contracts/te
 import { normalizeEmailAddress } from "@openbot/contracts/validation";
 import { Effect, Schema } from "effect";
 import { ACCOUNT_ACTIVITY_TIME_ZONE } from "./account-activity";
-import {
-  CREDIT_CODE_CAMPAIGN_PATTERN,
-  CREDIT_CODE_LIMIT_NAMES,
-  CREDIT_CODE_OUTCOMES,
-  type CreditCodeLimit,
-  type CreditCodeOutcome,
-} from "./credit-codes";
 import type { HostedPoolGroup } from "./hosted-pool-snapshot";
 
 const OPENPANEL_API_URL = "https://analytics.openbot.run/api";
-export const ACCOUNT_ANALYTICS_SCHEMA_VERSION = 26;
+export const ACCOUNT_ANALYTICS_SCHEMA_VERSION = 27;
 const SEND_TIMEOUT_MS = 5_000;
 const ACCOUNT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/u;
 const ACTIVITY_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
@@ -117,61 +102,6 @@ export type EmailResult = (typeof EMAIL_RESULTS)[number];
 const EMAIL_MAILBOXES = ["primary", "overflow", "overflow_2", "overflow_3"] as const;
 export type EmailMailbox = (typeof EMAIL_MAILBOXES)[number];
 
-const CREDIT_ACTIONS = [
-  "checkout_started",
-  "purchased",
-  "checkout_expired",
-  "reversed",
-  "moved",
-  "granted",
-  "grant_expired",
-  "redeemed",
-  "media_started",
-  "media_charged",
-  "media_released",
-] as const;
-type CreditAction = (typeof CREDIT_ACTIONS)[number];
-const CREDIT_MOVE_DIRECTIONS = ["to_server", "to_personal"] as const satisfies readonly CreditTransferDirection[];
-const CREDIT_HOLD_OUTCOMES = ["completed", "failed", "canceled", "refused", "abandoned", "expired"] as const;
-type CreditHoldAnalyticsOutcome = (typeof CREDIT_HOLD_OUTCOMES)[number];
-const MAX_ANALYTICS_CREDITS = 10_000_000;
-const MAX_ANALYTICS_MEDIA_SECONDS = 3_600;
-const MAX_ANALYTICS_MEDIA_COUNT = 16;
-const MEDIA_RESOLUTION_PATTERN = /^[A-Za-z0-9._:x-]{1,16}$/u;
-const MEDIA_RELEASE_REASON_PATTERN = /^[a-z0-9_.-]{1,64}$/u;
-
-export interface CreditActionEvent {
-  name: "credit_action";
-  action: CreditAction;
-  wallet: CreditMediaWallet;
-  credits: number;
-  creditsHeld?: number;
-  currency?: BillingCurrency;
-  amount?: number | null;
-  direction?: CreditTransferDirection;
-  earlyStart?: boolean;
-  modelId?: string;
-  kind?: CreditMediaGenerationKind | null;
-  outcome?: CreditHoldAnalyticsOutcome | null;
-  reason?: string;
-  resolution?: string | null;
-  duration?: number | null;
-  count?: number;
-  audio?: boolean;
-  campaign?: string;
-  multiUse?: boolean;
-}
-
-interface CreditCodeRedeemEvent {
-  name: "credit_code_redeem";
-  outcome: CreditCodeOutcome;
-  wallet: CreditMediaWallet;
-  limit?: CreditCodeLimit;
-  campaign?: string;
-  multiUse?: boolean;
-  credits?: number;
-}
-
 type AnalyticsProperties = Record<string, string | number | boolean>;
 
 export type AccountAnalyticsEvent =
@@ -214,9 +144,7 @@ export type AccountAnalyticsEvent =
       aiTasks: number;
       activeMembers: number;
       clients: ServerUsageClients;
-    }
-  | CreditActionEvent
-  | CreditCodeRedeemEvent;
+    };
 
 export interface AccountAnalytics {
   track(accountId: string | null, event: AccountAnalyticsEvent): void;
@@ -316,10 +244,7 @@ export function createAccountAnalytics(options: AccountAnalyticsOptions): Accoun
         type: "track",
         payload: { name: event.name, ...(accountId === null ? {} : { profileId: accountId }), properties },
       }).pipe(Effect.catch(() => Effect.sync(() => console.warn("Account analytics send failed."))));
-      const paid =
-        accountId !== null &&
-        ((event.name === "billing_action" && isOneOf(PAID_BILLING_ACTIONS, event.action)) ||
-          (event.name === "credit_action" && event.action === "purchased"));
+      const paid = accountId !== null && event.name === "billing_action" && isOneOf(PAID_BILLING_ACTIONS, event.action);
       options.schedule(
         paid
           ? Effect.all(
@@ -384,8 +309,6 @@ function accountEventProperties(event: AccountAnalyticsEvent): AnalyticsProperti
   if (event.name === "account_activity_snapshot")
     return accountActivityProperties(properties, event.day, event.activeAccounts);
   if (event.name === "server_usage_day") return serverUsageProperties(properties, event);
-  if (event.name === "credit_action") return creditActionProperties(properties, event);
-  if (event.name === "credit_code_redeem") return creditCodeRedeemProperties(properties, event);
   if (event.name !== "hosted_server_action" || !isOneOf(HOSTED_SERVER_ACTIONS, event.action)) return null;
   properties.action = event.action;
   if (isOneOf(BILLING_PLAN_IDS, event.plan)) properties.plan = event.plan;
@@ -453,78 +376,6 @@ function serverUsageProperties(
     ...clients,
     __timestamp: `${event.day}T12:00:00.000Z`,
   };
-}
-
-function isAnalyticsCredits(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= MAX_ANALYTICS_CREDITS;
-}
-
-function analyticsCredits(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-function isWholeInRange(value: unknown, max: number): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max;
-}
-
-function creditActionProperties(properties: AnalyticsProperties, event: CreditActionEvent): AnalyticsProperties | null {
-  if (!isOneOf(CREDIT_ACTIONS, event.action) || !isOneOf(CREDIT_MEDIA_WALLETS, event.wallet)) return null;
-  if (!isAnalyticsCredits(event.credits)) return null;
-  const result: AnalyticsProperties = {
-    ...properties,
-    action: event.action,
-    wallet: event.wallet,
-    credits: analyticsCredits(event.credits),
-  };
-  if (isAnalyticsCredits(event.creditsHeld)) result.credits_held = analyticsCredits(event.creditsHeld);
-  if (isOneOf(BILLING_CURRENCIES, event.currency)) {
-    result.currency = event.currency;
-    if (isBillingAmount(event.amount)) result.amount = event.amount;
-  }
-  if (event.action === "moved" && isOneOf(CREDIT_MOVE_DIRECTIONS, event.direction)) result.direction = event.direction;
-  if (event.action === "checkout_started" && typeof event.earlyStart === "boolean")
-    result.early_start = event.earlyStart;
-  if (isCreditMediaModelId(event.modelId)) result.model_id = event.modelId;
-  if (isOneOf(CREDIT_MEDIA_KINDS, event.kind)) result.kind = event.kind;
-  if (isOneOf(CREDIT_HOLD_OUTCOMES, event.outcome)) result.outcome = event.outcome;
-  if (
-    event.action === "media_released" &&
-    typeof event.reason === "string" &&
-    MEDIA_RELEASE_REASON_PATTERN.test(event.reason)
-  )
-    result.reason = event.reason;
-  if (typeof event.resolution === "string" && MEDIA_RESOLUTION_PATTERN.test(event.resolution))
-    result.resolution = event.resolution;
-  if (isWholeInRange(event.duration, MAX_ANALYTICS_MEDIA_SECONDS)) result.duration_seconds = event.duration;
-  if (isWholeInRange(event.count, MAX_ANALYTICS_MEDIA_COUNT)) result.count = event.count;
-  if (typeof event.audio === "boolean") result.audio = event.audio;
-  if (event.action === "redeemed") Object.assign(result, creditCodeFacts(event));
-  return result;
-}
-
-function creditCodeFacts(event: { campaign?: string; multiUse?: boolean }): AnalyticsProperties {
-  const facts: AnalyticsProperties = {};
-  if (typeof event.campaign === "string" && CREDIT_CODE_CAMPAIGN_PATTERN.test(event.campaign))
-    facts.campaign = event.campaign;
-  if (typeof event.multiUse === "boolean") facts.code_uses = event.multiUse ? "multi" : "single";
-  return facts;
-}
-
-function creditCodeRedeemProperties(
-  properties: AnalyticsProperties,
-  event: CreditCodeRedeemEvent,
-): AnalyticsProperties | null {
-  if (!isOneOf(CREDIT_CODE_OUTCOMES, event.outcome) || !isOneOf(CREDIT_MEDIA_WALLETS, event.wallet)) return null;
-  const result: AnalyticsProperties = {
-    ...properties,
-    outcome: event.outcome,
-    wallet: event.wallet,
-    ...creditCodeFacts(event),
-  };
-  if (event.outcome === "rate_limited" && isOneOf(CREDIT_CODE_LIMIT_NAMES, event.limit)) result.limit = event.limit;
-  if (event.outcome === "redeemed" && isAnalyticsCredits(event.credits))
-    result.credits = analyticsCredits(event.credits);
-  return result;
 }
 
 const POOL_LOCATION_PATTERN = /^(?:[A-Z]{3}-\d{2}|all|unknown)$/u;
