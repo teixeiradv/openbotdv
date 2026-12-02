@@ -91,18 +91,24 @@ interface Tree {
   truncated: boolean;
 }
 
-export function githubSkillSource(fetchImpl: GitHubFetch) {
+export function githubSkillSource(fetchImpl: GitHubFetch, token: () => Promise<string | null> = async () => null) {
   const downloads = new Map<string, { detail: MarketplaceSkillDetail; bundle: Uint8Array }>();
-  const request = (url: string) =>
+  const request = (url: string, authorization: string | null = null) =>
     io((signal) =>
       fetchImpl(url, {
-        headers: { Accept: "application/vnd.github+json", "User-Agent": "OpenBot" },
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "OpenBot",
+          ...(authorization ? { Authorization: `Bearer ${authorization}` } : {}),
+        },
         signal: AbortSignal.any([signal, AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS)]),
       }),
     ).pipe(Effect.mapError(() => failure(sourceText("error.skill.githubUnavailable"))));
 
   const api = Effect.fn("GithubSkillSource.api")(function* (path: string) {
-    const response = yield* request(`${API}${path}`);
+    const authorization = yield* Effect.tryPromise(token).pipe(Effect.orElseSucceed(() => null));
+    let response = yield* request(`${API}${path}`, authorization);
+    if (authorization && response.status === 401) response = yield* request(`${API}${path}`);
     if (response.status === 404 || response.status === 422) return null;
     if ((response.status === 403 || response.status === 429) && response.headers.get("x-ratelimit-remaining") === "0")
       return yield* failure(sourceText("error.skill.githubRateLimited"));

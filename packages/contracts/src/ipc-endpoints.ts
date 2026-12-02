@@ -379,7 +379,9 @@ import type {
 } from "./ipc-external-links";
 import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-github-connector";
 import type {
+  GitHubRepoDownloadCancelInput,
   GitHubRepoDownloadInput,
+  GitHubRepoDownloadProgress,
   GitHubRepoDownloadResult,
   GitHubRepoFile,
   GitHubRepoFileInput,
@@ -1797,6 +1799,8 @@ export const IPC_ENDPOINTS = {
     search: request<GitHubRepoSearchInput, GitHubRepoSearchResult>()("github-repos:search"),
     tree: request<GitHubRepoTreeInput, GitHubRepoTree>()("github-repos:tree"),
     download: request<GitHubRepoDownloadInput, GitHubRepoDownloadResult>()("github-repos:download"),
+    cancelDownload: request<GitHubRepoDownloadCancelInput, void>()("github-repos:cancel-download"),
+    downloadProgress: event<GitHubRepoDownloadProgress>()("github-repos:download-progress"),
     file: request<GitHubRepoFileInput, GitHubRepoFile>()("github-repos:file"),
   },
   infraCatalog: {

@@ -12,4 +12,5 @@ export const messages = defineMessages("error.githubRepos", {
   "error.githubRepos.writeFailed": "OpenBot could not write the repository to the agent workspace.",
   "error.githubRepos.fileTooLarge": "The file is larger than {limit} KB.",
   "error.githubRepos.notText": "The file is not text.",
+  "error.githubRepos.cancelled": "You stopped the repository download.",
 });

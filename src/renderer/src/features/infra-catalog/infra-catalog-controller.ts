@@ -1,82 +1,78 @@
-import type { GitHubRepoSummary, InfraCatalog, InfraCatalogType } from "@openbot/contracts/ipc";
+import type { InfraCatalog, InfraCatalogType } from "@openbot/contracts/ipc";
 import { createMemo, createStore } from "solid-js";
 import type { InfraCatalogPort } from "./infra-catalog-port";
+import { createRepoSearch, liveQuery, type RepoSearch } from "./infra-repo-search";
 
-export type LiveRepos =
-  | { phase: "idle" }
-  | { phase: "loading" }
-  | { phase: "found"; repos: GitHubRepoSummary[]; cached: boolean }
-  | { phase: "limited"; resetAt: string | null }
-  | { phase: "failed"; error: string };
-
-const LIVE_RESULTS = 20;
-
-function liveOnly(type: InfraCatalogType, repos: readonly GitHubRepoSummary[]): GitHubRepoSummary[] {
-  const curated = new Set(type.repos.map((repo) => repo.fullName.toLowerCase()));
-  return repos.filter((repo) => !repo.archived && !curated.has(repo.fullName.toLowerCase()));
-}
-
-export function createInfraCatalogController(port: () => InfraCatalogPort) {
+export function createInfraCatalogController(port: () => InfraCatalogPort, errorText: (error: unknown) => string) {
   const [state, setState] = createStore<{
     phase: "loading" | "ready" | "failed";
     catalog: InfraCatalog | null;
     selectedId: string | null;
-    live: Record<string, LiveRepos>;
-  }>({ phase: "loading", catalog: null, selectedId: null, live: {} });
+  }>({ phase: "loading", catalog: null, selectedId: null });
+  const searches = new Map<string, RepoSearch>();
+  const freeSearch = createRepoSearch(port, errorText);
+  let loading = false;
 
   async function load() {
-    setState((draft) => {
-      draft.phase = "loading";
-    });
+    if (loading) return;
+    loading = true;
+    if (state.phase !== "loading")
+      setState((draft) => {
+        draft.phase = "loading";
+      });
     try {
       const catalog = await port().infraCatalog.list();
+      const selectedId = state.selectedId ?? catalog.types[0]?.id ?? null;
       setState((draft) => {
         draft.catalog = catalog;
         draft.phase = "ready";
+        draft.selectedId = selectedId;
       });
+      const first = catalog.types.find((type) => type.id === selectedId);
+      if (first) startTypeSearch(first);
     } catch {
       setState((draft) => {
         draft.phase = "failed";
       });
+    } finally {
+      loading = false;
     }
   }
 
   const selected = createMemo(() => state.catalog?.types.find((type) => type.id === state.selectedId) ?? null);
 
-  function setLive(typeId: string, live: LiveRepos) {
-    setState((draft) => {
-      draft.live[typeId] = live;
-    });
+  function typeSearch(type: InfraCatalogType): RepoSearch {
+    const known = searches.get(type.id);
+    if (known) return known;
+    const search = createRepoSearch(port, errorText);
+    searches.set(type.id, search);
+    return search;
   }
 
-  async function refreshLive(type: InfraCatalogType, errorText: (error: unknown) => string) {
-    if (state.live[type.id]?.phase === "loading") return;
-    setLive(type.id, { phase: "loading" });
-    try {
-      const result = await port().githubRepos.search({ query: type.searchQuery, sort: "stars", limit: LIVE_RESULTS });
-      if (result.outcome === "rate-limited") setLive(type.id, { phase: "limited", resetAt: result.resetAt });
-      else setLive(type.id, { phase: "found", repos: liveOnly(type, result.repositories), cached: result.cached });
-    } catch (error) {
-      setLive(type.id, { phase: "failed", error: errorText(error) });
-    }
+  function startTypeSearch(type: InfraCatalogType) {
+    const search = typeSearch(type);
+    if (search.state.phase === "idle") search.run(liveQuery(type.searchQuery));
   }
-
-  function liveRepos(typeId: string): GitHubRepoSummary[] {
-    const live = state.live[typeId];
-    return live?.phase === "found" ? live.repos : [];
-  }
-
-  void load();
 
   return {
     state,
     selected,
     load,
-    select: (typeId: string | null) =>
+    freeSearch,
+    typeSearch,
+    startTypeSearch,
+    select: (typeId: string) => {
       setState((draft) => {
         draft.selectedId = typeId;
-      }),
-    refreshLive,
-    liveRepos,
+      });
+      const type = state.catalog?.types.find((candidate) => candidate.id === typeId);
+      if (type) startTypeSearch(type);
+    },
+    dispose: () => {
+      freeSearch.dispose();
+      for (const search of searches.values()) search.dispose();
+    },
   };
 }
+
+export type InfraCatalogController = ReturnType<typeof createInfraCatalogController>;

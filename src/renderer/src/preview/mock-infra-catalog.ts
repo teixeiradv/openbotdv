@@ -77,10 +77,12 @@ export function mockInfraCatalog(): Pick<OpenBotDesktopApi, "infraCatalog" | "gi
       list: async () => MOCK_CATALOG,
     },
     githubRepos: {
-      search: async () => ({
+      search: async (input) => ({
         outcome: "found",
         repositories: [MOCK_ORCHESTRATOR, MOCK_REPO],
         total: 2,
+        page: input.page ?? 1,
+        hasMore: false,
         fetchedAt: new Date().toISOString(),
         cached: false,
         authenticated: false,
@@ -104,7 +106,10 @@ export function mockInfraCatalog(): Pick<OpenBotDesktopApi, "infraCatalog" | "gi
         files: 1,
         bytes: 1024,
         skipped: 0,
+        method: "git",
       }),
+      cancelDownload: async () => undefined,
+      onDownloadProgress: () => () => undefined,
       file: async (input) => ({
         outcome: "found",
         fullName: input.fullName,

@@ -2,6 +2,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { Effect, Schema } from "effect";
 import { causeHelpers } from "../backend/effect-boundary";
 import { GITHUB_REQUEST_TIMEOUT_MS, type GitHubFetch } from "./github-device-flow";
+import { localGitHubToken } from "./github-local-token";
 
 export const GITHUB_API = "https://api.github.com";
 
@@ -18,6 +19,7 @@ export function githubRepoFailure(message: string): GitHubRepoFailure {
 export interface GitHubRepoApiDependencies {
   fetch: GitHubFetch;
   token: () => Effect.Effect<string | null, unknown>;
+  localToken?: () => Promise<string | null>;
 }
 
 interface GitHubRateLimit {
@@ -45,8 +47,13 @@ function isRateLimited(response: Response): boolean {
   return response.headers.get("x-ratelimit-remaining") === "0" || response.headers.get("retry-after") !== null;
 }
 
-export function githubRepoApi({ fetch, token }: GitHubRepoApiDependencies) {
-  const userToken = () => token().pipe(Effect.orElseSucceed(() => null));
+export function githubRepoApi({ fetch, token, localToken = localGitHubToken() }: GitHubRepoApiDependencies) {
+  const fallbackToken = Effect.tryPromise(localToken).pipe(Effect.orElseSucceed(() => null));
+  const userToken = () =>
+    token().pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.flatMap((connected) => (connected ? Effect.succeed(connected) : fallbackToken)),
+    );
 
   const send = (url: string, accept: string, auth: string | null, timeoutMs: number) =>
     githubRepoCall((signal) =>
