@@ -1,4 +1,15 @@
-import { Blocks, BookMarked, Bot, CalendarClock, Hash, Server, Sparkles, Store, UsersRound } from "@openbot/ui";
+import {
+  Blocks,
+  BookMarked,
+  Bot,
+  CalendarClock,
+  Hash,
+  Network,
+  Server,
+  Sparkles,
+  Store,
+  UsersRound,
+} from "@openbot/ui";
 import type {
   GlobalSearchAction,
   GlobalSearchFile,
@@ -155,6 +166,14 @@ export function useGlobalSearchSources(open: () => boolean) {
           icon: Blocks,
           run: () => openInfra(server.id, globalSearchOpener()),
         });
+        if (server.kind !== "remote")
+          list.push({
+            id: "infra-orchestrators",
+            label: t("infraCatalog.orchestrators.open"),
+            group: "actions",
+            icon: Network,
+            run: () => openInfra(server.id, globalSearchOpener(), "orchestrators"),
+          });
       }
       for (const item of navItems) {
         if (!settingsTabShown(item.value, settingsWindow)) continue;

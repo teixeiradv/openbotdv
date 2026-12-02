@@ -14,6 +14,7 @@ export const GITHUB_REPO_LIMITS = {
   path: 4_096,
   searchResults: 50,
   treeEntries: 5_000,
+  fileBytes: 262_144,
 } as const;
 
 export const GITHUB_REPO_SEARCH_SORTS = ["stars", "updated", "best-match"] as const;
@@ -81,6 +82,16 @@ export interface GitHubRepoDownloadResult {
   skipped: number;
 }
 
+export interface GitHubRepoFileInput {
+  fullName: string;
+  path: string;
+  ref: string;
+}
+
+export type GitHubRepoFile =
+  | { outcome: "found"; fullName: string; ref: string; path: string; text: string }
+  | { outcome: "rate-limited"; resetAt: string | null; authenticated: boolean };
+
 export function splitGitHubFullName(fullName: string): { owner: string; repo: string } | null {
   const [owner = "", repo = "", ...rest] = fullName.split("/");
   if (rest.length > 0 || !isGithubOwner(owner) || !isGithubRepo(repo) || repo === "." || repo === "..") return null;
@@ -96,6 +107,16 @@ function isGitHubRef(value: unknown): value is string {
     isBoundedString(value, GITHUB_REPO_LIMITS.ref) &&
     value.length > 0 &&
     !value.startsWith("/") &&
+    !value.split("/").some((part) => part === "" || part === "." || part === "..")
+  );
+}
+
+function isGitHubRepoFilePath(value: unknown): value is string {
+  return (
+    isBoundedString(value, GITHUB_REPO_LIMITS.path) &&
+    value.length > 0 &&
+    !value.startsWith("/") &&
+    !value.includes("\\") &&
     !value.split("/").some((part) => part === "" || part === "." || part === "..")
   );
 }
@@ -124,6 +145,15 @@ export function isGitHubRepoSearchInput(value: unknown): value is GitHubRepoSear
 export function isGitHubRepoTreeInput(value: unknown): value is GitHubRepoTreeInput {
   return (
     isDynamicRecord(value) && isGitHubFullName(value.fullName) && (value.ref === undefined || isGitHubRef(value.ref))
+  );
+}
+
+export function isGitHubRepoFileInput(value: unknown): value is GitHubRepoFileInput {
+  return (
+    isDynamicRecord(value) &&
+    isGitHubFullName(value.fullName) &&
+    isGitHubRepoFilePath(value.path) &&
+    isGitHubRef(value.ref)
   );
 }
 
@@ -206,5 +236,16 @@ export function isGitHubRepoDownloadResult(value: unknown): value is GitHubRepoD
     isNumber(value.files) &&
     isNumber(value.bytes) &&
     isNumber(value.skipped)
+  );
+}
+
+export function isGitHubRepoFile(value: unknown): value is GitHubRepoFile {
+  if (!isDynamicRecord(value)) return false;
+  if (value.outcome !== "found") return isRateLimited(value);
+  return (
+    isGitHubFullName(value.fullName) &&
+    isGitHubRef(value.ref) &&
+    isGitHubRepoFilePath(value.path) &&
+    isBoundedString(value.text, GITHUB_REPO_LIMITS.fileBytes)
   );
 }

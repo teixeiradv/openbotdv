@@ -11,4 +11,6 @@ export const messages = {
   "error.githubRepos.empty": "O arquivo do repositório não tem arquivos.",
   "error.githubRepos.agentMissing": "Este agente não está neste computador.",
   "error.githubRepos.writeFailed": "O OpenBot não conseguiu gravar o repositório no workspace do agente.",
+  "error.githubRepos.fileTooLarge": "O arquivo passa de {limit} KB.",
+  "error.githubRepos.notText": "O arquivo não é texto.",
 } as const satisfies PartialTranslation<typeof source>;

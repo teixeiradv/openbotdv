@@ -331,6 +331,7 @@ import {
 } from "./dynamic-island-decoding";
 import {
   decodeGitHubRepoDownloadResult,
+  decodeGitHubRepoFile,
   decodeGitHubRepoSearchResult,
   decodeGitHubRepoTree,
 } from "./github-repos-decoding";
@@ -994,6 +995,7 @@ const openbotApi: OpenBotDesktopApi = {
     search: decodeGitHubRepoSearchResult,
     tree: decodeGitHubRepoTree,
     download: decodeGitHubRepoDownloadResult,
+    file: decodeGitHubRepoFile,
   }),
   infraCatalog: bridgeGroup(IPC_ENDPOINTS.infraCatalog, {
     list: decodeInfraCatalog,

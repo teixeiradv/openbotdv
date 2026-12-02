@@ -271,6 +271,7 @@ import { GitHubConnectorStore } from "./github-connector-store";
 import { GitHubRelay, receiveGitHubDelivery } from "./github-relay";
 import { githubRepoApi } from "./github-repo-api";
 import { type GitHubRepoDownloadService, githubRepoDownload } from "./github-repo-download";
+import { type GitHubRepoFileService, githubRepoFile } from "./github-repo-file";
 import { type GitHubRepoSearchService, githubRepoSearch } from "./github-repo-search";
 import { createGitHubRest, type WorkflowGitHubDirectory, workflowGitHubDirectory } from "./github-rest";
 import { githubSkillSource } from "./github-skill-source";
@@ -730,7 +731,7 @@ export interface ApplicationServices {
   workflows: WorkflowsHandle;
   workflowFiles: WorkflowFileExporter;
   workflowGitHub: WorkflowGitHubDirectory;
-  githubRepos: { search: GitHubRepoSearchService; download: GitHubRepoDownloadService };
+  githubRepos: { search: GitHubRepoSearchService; download: GitHubRepoDownloadService; file: GitHubRepoFileService };
   crm: CrmHandle;
   routineResults: RoutineResultsHandle;
   providerRuntimes: ProviderRuntimeManager;
@@ -2579,6 +2580,7 @@ export async function createApplicationServices({
   });
   const githubRepos = {
     search: githubRepoSearch(githubReposApi),
+    file: githubRepoFile(githubReposApi),
     download: githubRepoDownload({
       api: githubReposApi,
       agentWorkspace: (agentId) => {

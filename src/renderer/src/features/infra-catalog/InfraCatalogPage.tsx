@@ -11,6 +11,7 @@ import {
   Field,
   NativeSelect,
   RefreshCw,
+  SlidingTabs,
   Sparkles,
   Spinner,
   Star,
@@ -30,10 +31,12 @@ import { useSidebar } from "../sidebar/sidebar-context";
 import { useUsage } from "../usage/usage-context";
 import { createPageHeaderFrame } from "../window/page-header-frame";
 import { useWindowPage } from "../window/window-page-context";
+import { InfraOrchestratorsPanel } from "./InfraOrchestratorsPanel";
 import { createInfraCatalogController, type LiveRepos } from "./infra-catalog-controller";
 import { infraCatalogPort } from "./infra-catalog-port";
 import { chooseReposPrompt } from "./infra-catalog-prompt";
 import { createInfraTeam } from "./infra-catalog-team";
+import { createOrchestratorController } from "./infra-orchestrator-controller";
 
 interface RepoRow {
   fullName: string;
@@ -68,6 +71,8 @@ export function InfraCatalogPage() {
   const channels = useChannels();
   const sidebar = useSidebar();
   const catalog = createInfraCatalogController(infraCatalogPort);
+  const orchestrators = createOrchestratorController(infraCatalogPort);
+  const orchestratorsShown = () => catalog.selected() === null && usage.state.infraTab === "orchestrators";
   const headerFrame = createPageHeaderFrame();
   const local = () => activeServer()?.kind !== "remote";
   const defaultAgentId = () => {
@@ -254,13 +259,29 @@ export function InfraCatalogPage() {
         frame={headerFrame()}
       />
       <div class="infra-catalog-body">
-        <Show when={catalog.state.phase === "loading"}>
+        <Show when={catalog.selected() === null}>
+          <SlidingTabs.Root
+            value={usage.state.infraTab}
+            onChange={(value) => {
+              if (value === "catalog" || value === "orchestrators") usage.setInfraTab(value);
+            }}
+          >
+            <SlidingTabs.List aria-label={t("infraCatalog.tab.label")}>
+              <SlidingTabs.Trigger value="catalog">{t("infraCatalog.tab.catalog")}</SlidingTabs.Trigger>
+              <SlidingTabs.Trigger value="orchestrators">{t("infraCatalog.tab.orchestrators")}</SlidingTabs.Trigger>
+            </SlidingTabs.List>
+          </SlidingTabs.Root>
+        </Show>
+        <Show when={orchestratorsShown()}>
+          <InfraOrchestratorsPanel controller={orchestrators} local={local()} />
+        </Show>
+        <Show when={!orchestratorsShown() && catalog.state.phase === "loading"}>
           <p class="infra-catalog-muted" role="status">
             <Spinner />
             {t("infraCatalog.loading")}
           </p>
         </Show>
-        <Show when={catalog.state.phase === "failed"}>
+        <Show when={!orchestratorsShown() && catalog.state.phase === "failed"}>
           <div class="infra-catalog-notice" role="alert">
             <p>{t("infraCatalog.loadFailed")}</p>
             <Button variant="secondary" onClick={() => void catalog.load()}>
@@ -268,7 +289,7 @@ export function InfraCatalogPage() {
             </Button>
           </div>
         </Show>
-        <Show when={catalog.state.phase === "ready" ? catalog.state.catalog : null}>
+        <Show when={!orchestratorsShown() && catalog.state.phase === "ready" ? catalog.state.catalog : null}>
           {(data) => (
             <Show
               when={catalog.selected()}

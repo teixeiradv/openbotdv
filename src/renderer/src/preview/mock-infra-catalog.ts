@@ -49,6 +49,28 @@ const MOCK_REPO: GitHubRepoSummary = {
   topics: ["astro"],
 };
 
+const MOCK_ORCHESTRATOR: GitHubRepoSummary = {
+  fullName: "example/agent-team-kit",
+  url: "https://github.com/example/agent-team-kit",
+  description: "Orchestrator kit: a lead agent delegates tasks to subagents in Claude Code.",
+  stars: 1840,
+  license: "MIT",
+  pushedAt: "2026-11-20T00:00:00Z",
+  language: "TypeScript",
+  archived: false,
+  defaultBranch: "main",
+  topics: ["claude-code", "multi-agent", "subagents"],
+};
+
+const MOCK_AGENT_FILE = [
+  "---",
+  "name: orchestrator",
+  "description: Lead agent that plans the work and delegates it to the workers.",
+  "---",
+  "",
+  "You coordinate the team. Split the task and send each part to a worker.",
+].join("\n");
+
 export function mockInfraCatalog(): Pick<OpenBotDesktopApi, "infraCatalog" | "githubRepos"> {
   return {
     infraCatalog: {
@@ -57,8 +79,8 @@ export function mockInfraCatalog(): Pick<OpenBotDesktopApi, "infraCatalog" | "gi
     githubRepos: {
       search: async () => ({
         outcome: "found",
-        repositories: [MOCK_REPO],
-        total: 1,
+        repositories: [MOCK_ORCHESTRATOR, MOCK_REPO],
+        total: 2,
         fetchedAt: new Date().toISOString(),
         cached: false,
         authenticated: false,
@@ -67,7 +89,12 @@ export function mockInfraCatalog(): Pick<OpenBotDesktopApi, "infraCatalog" | "gi
         outcome: "found",
         fullName: input.fullName,
         ref: input.ref ?? "main",
-        entries: [{ path: "README.md", kind: "file", size: 1024 }],
+        entries: [
+          { path: "README.md", kind: "file", size: 1024 },
+          { path: ".claude/agents/orchestrator.md", kind: "file", size: 512 },
+          { path: ".claude/agents/worker.md", kind: "file", size: 512 },
+          { path: "skills/plan/SKILL.md", kind: "file", size: 512 },
+        ],
         truncated: false,
       }),
       download: async (input) => ({
@@ -77,6 +104,13 @@ export function mockInfraCatalog(): Pick<OpenBotDesktopApi, "infraCatalog" | "gi
         files: 1,
         bytes: 1024,
         skipped: 0,
+      }),
+      file: async (input) => ({
+        outcome: "found",
+        fullName: input.fullName,
+        ref: input.ref,
+        path: input.path,
+        text: MOCK_AGENT_FILE,
       }),
     },
   };

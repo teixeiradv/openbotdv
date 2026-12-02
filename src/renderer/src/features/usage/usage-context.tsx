@@ -7,6 +7,7 @@ import { serverCanAdminister } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 
 type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "crm" | "infra";
+export type InfraPageTab = "catalog" | "orchestrators";
 
 const context = createSimpleContext({
   name: "UsageProvider",
@@ -15,9 +16,11 @@ const context = createSimpleContext({
       serverId: string | null;
       agentId?: string | undefined;
       view: HostPaneView;
+      infraTab: InfraPageTab;
     }>({
       serverId: null,
       view: "usage",
+      infraTab: "catalog",
     });
     const [workflowRequest, setWorkflowRequest] = createSignal<{ serverId: string; workflowId: string }>();
     const [crmConnectorsRequest, setCrmConnectorsRequest] = createSignal<string>();
@@ -70,7 +73,14 @@ const context = createSimpleContext({
       open("crm", serverId, source);
     }
 
-    function openInfra(serverId: string, source: HTMLElement | null) {
+    function setInfraTab(tab: InfraPageTab) {
+      setState((draft) => {
+        draft.infraTab = tab;
+      });
+    }
+
+    function openInfra(serverId: string, source: HTMLElement | null, tab?: InfraPageTab) {
+      if (tab !== undefined) setInfraTab(tab);
       open("infra", serverId, source);
     }
 
@@ -105,6 +115,7 @@ const context = createSimpleContext({
       openLibrary,
       openCrm,
       openInfra,
+      setInfraTab,
       crmEnabled: crm.enabled,
       crmConnectorsRequest,
       takeCrmConnectorsRequest: () => setCrmConnectorsRequest(undefined),

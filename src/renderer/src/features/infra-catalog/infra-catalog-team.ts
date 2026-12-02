@@ -11,7 +11,7 @@ import { newAgentInput } from "../agents/agent-create-input";
 import type { InfraCatalogPort } from "./infra-catalog-port";
 
 export interface InfraTeamDependencies {
-  port: InfraCatalogPort;
+  port: Pick<InfraCatalogPort, "agent">;
   welcomeSupported: boolean;
   channels: { supported: () => boolean; command: (input: ChannelCommand) => Promise<boolean> };
   sidebar: {
@@ -27,8 +27,22 @@ export interface InfraTeamResult {
   channelId: string | null;
 }
 
-function avatarSeed(role: InfraCatalogTeamRole, index: number): string {
-  const base = role.id
+export interface AgentTeamMember {
+  key: string;
+  name: string;
+  purpose: string;
+  instructions: string;
+  lead: boolean;
+}
+
+interface AgentTeamDraft {
+  name: string;
+  description: string;
+  members: readonly AgentTeamMember[];
+}
+
+function avatarSeed(member: AgentTeamMember, index: number): string {
+  const base = member.key
     .toLowerCase()
     .replace(/[^a-z0-9-]+/gu, "-")
     .slice(0, 80);
@@ -53,7 +67,7 @@ function roleInstructions(type: InfraCatalogType, role: InfraCatalogTeamRole): s
     .slice(0, INPUT_LIMITS.agentInstructionsFile);
 }
 
-async function writeInstructions(port: InfraCatalogPort, agentId: string, text: string): Promise<void> {
+async function writeInstructions(port: Pick<InfraCatalogPort, "agent">, agentId: string, text: string): Promise<void> {
   try {
     const current = await port.agent.readAgentInstructions(agentId);
     const merged = current.text.trim() ? `${current.text.trimEnd()}\n\n${text}` : text;
@@ -87,30 +101,43 @@ async function addFolder(
   }
 }
 
-export async function createInfraTeam(
-  type: InfraCatalogType,
-  dependencies: InfraTeamDependencies,
-): Promise<InfraTeamResult> {
-  const { port } = dependencies;
+export async function createTeamAgents(
+  members: readonly AgentTeamMember[],
+  port: Pick<InfraCatalogPort, "agent">,
+  welcomeSupported: boolean,
+): Promise<{ agentIds: string[]; leadAgentId: string | null }> {
   const agentIds: string[] = [];
   let leadAgentId: string | null = null;
-  for (const [index, role] of type.team.entries()) {
+  for (const [index, member] of members.entries()) {
     const agent = await port.agent.createAgent(
       newAgentInput(
         {
-          name: role.name.slice(0, INPUT_LIMITS.agentName),
-          purpose: role.instructions.slice(0, INPUT_LIMITS.agentDescription),
-          avatarSeed: avatarSeed(role, index),
+          name: member.name.slice(0, INPUT_LIMITS.agentName),
+          purpose: member.purpose.slice(0, INPUT_LIMITS.agentDescription),
+          avatarSeed: avatarSeed(member, index),
           avatarHue: AVATAR_HUES[index % AVATAR_HUES.length] ?? null,
         },
         false,
-        dependencies.welcomeSupported,
+        welcomeSupported,
       ),
     );
     agentIds.push(agent.id);
-    if (role.lead && leadAgentId === null) leadAgentId = agent.id;
-    await writeInstructions(port, agent.id, roleInstructions(type, role));
+    if (member.lead && leadAgentId === null) leadAgentId = agent.id;
+    if (member.instructions.trim())
+      await writeInstructions(port, agent.id, member.instructions.slice(0, INPUT_LIMITS.agentInstructionsFile));
   }
+  return { agentIds, leadAgentId };
+}
+
+export async function createAgentTeam(
+  team: AgentTeamDraft,
+  dependencies: InfraTeamDependencies,
+): Promise<InfraTeamResult> {
+  const { agentIds, leadAgentId } = await createTeamAgents(
+    team.members,
+    dependencies.port,
+    dependencies.welcomeSupported,
+  );
   const lead = leadAgentId ?? agentIds[0] ?? null;
   let channelId: string | null = null;
   if (lead !== null && dependencies.channels.supported()) {
@@ -120,9 +147,9 @@ export async function createInfraTeam(
       operationId: crypto.randomUUID(),
       channelId: id,
       draft: {
-        name: type.name.slice(0, INPUT_LIMITS.agentName),
+        name: team.name.slice(0, INPUT_LIMITS.agentName),
         title: "",
-        instructions: type.description.slice(0, INPUT_LIMITS.agentDescription),
+        instructions: team.description.slice(0, INPUT_LIMITS.agentDescription),
         members: agentIds.map((agentId) => ({ agentId })),
         leadAgentId: lead,
       },
@@ -130,6 +157,23 @@ export async function createInfraTeam(
     if (saved) channelId = id;
   }
   if (lead !== null)
-    await addFolder(dependencies.sidebar, type.name.slice(0, INPUT_LIMITS.sidebarSectionName), lead, agentIds);
+    await addFolder(dependencies.sidebar, team.name.slice(0, INPUT_LIMITS.sidebarSectionName), lead, agentIds);
   return { agentIds, leadAgentId: lead, channelId };
+}
+
+export function createInfraTeam(type: InfraCatalogType, dependencies: InfraTeamDependencies): Promise<InfraTeamResult> {
+  return createAgentTeam(
+    {
+      name: type.name,
+      description: type.description,
+      members: type.team.map((role) => ({
+        key: role.id,
+        name: role.name,
+        purpose: role.instructions,
+        instructions: roleInstructions(type, role),
+        lead: role.lead,
+      })),
+    },
+    dependencies,
+  );
 }

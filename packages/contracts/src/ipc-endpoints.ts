@@ -390,6 +390,8 @@ import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-g
 import type {
   GitHubRepoDownloadInput,
   GitHubRepoDownloadResult,
+  GitHubRepoFile,
+  GitHubRepoFileInput,
   GitHubRepoSearchInput,
   GitHubRepoSearchResult,
   GitHubRepoTree,
@@ -1825,6 +1827,7 @@ export const IPC_ENDPOINTS = {
     search: request<GitHubRepoSearchInput, GitHubRepoSearchResult>()("github-repos:search"),
     tree: request<GitHubRepoTreeInput, GitHubRepoTree>()("github-repos:tree"),
     download: request<GitHubRepoDownloadInput, GitHubRepoDownloadResult>()("github-repos:download"),
+    file: request<GitHubRepoFileInput, GitHubRepoFile>()("github-repos:file"),
   },
   infraCatalog: {
     list: request<undefined, InfraCatalog>()("infra-catalog:list"),

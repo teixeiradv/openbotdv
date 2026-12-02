@@ -10,4 +10,6 @@ export const messages = defineMessages("error.githubRepos", {
   "error.githubRepos.empty": "The repository archive has no files.",
   "error.githubRepos.agentMissing": "This agent is not on this computer.",
   "error.githubRepos.writeFailed": "OpenBot could not write the repository to the agent workspace.",
+  "error.githubRepos.fileTooLarge": "The file is larger than {limit} KB.",
+  "error.githubRepos.notText": "The file is not text.",
 });

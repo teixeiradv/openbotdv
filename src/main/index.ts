@@ -1053,7 +1053,11 @@ function registerIpcHandlers({
       translate: language.translate,
     }),
     ...crmIpcHandlers({ crm, remoteServers }),
-    ...githubReposIpcHandlers({ githubRepoSearch: githubRepos.search, githubRepoDownload: githubRepos.download }),
+    ...githubReposIpcHandlers({
+      githubRepoSearch: githubRepos.search,
+      githubRepoDownload: githubRepos.download,
+      githubRepoFile: githubRepos.file,
+    }),
     ...infraCatalogIpcHandlers(),
     ...routineResultIpcHandlers({ routineResults, remoteServers }),
     ...channelMemoryIpcHandlers({ service, remoteServers }),
