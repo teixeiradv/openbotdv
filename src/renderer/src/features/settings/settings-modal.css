@@ -133,3 +133,53 @@
 .voice-server-dialog .voice-server-line .settings-modal-select {
   width: 100%;
 }
+
+.settings-own-media-key-title {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+}
+
+.settings-own-media-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+}
+
+.settings-own-media-form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  min-width: 0;
+}
+
+.settings-own-media-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-own-media-field > .ui-input {
+  width: 100%;
+  padding-inline-end: var(--openbot-control-md);
+}
+
+.settings-own-media-reveal {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--openbot-space-1);
+  margin-block: auto;
+}
+
+.settings-own-media-result {
+  flex: 1;
+}
+
+.settings-modal-row .settings-own-media-warning {
+  color: var(--openbot-warning-text);
+}
+
+.settings-own-media-kind {
+  color: var(--openbot-text-muted);
+}

@@ -222,9 +222,9 @@ export const messages = {
   "error.agent.ownMediaNoKey":
     "Nenhuma chave de API da fal.ai está salva no computador que executa este agente (o host). Nada foi gasto. Peça ao usuário para adicionar a própria chave da fal.ai em Configurações do OpenBot > Mídia (chave própria) nesse computador. Uma chave salva em outro computador não vale. Mostre essa linha com openbot.show_setting e a configuração media.own-key.",
   "error.agent.ownMediaInvalidKey":
-    "A fal.ai recusou a chave de API. Nada foi gerado. Peça ao usuário para conferir a chave em Configurações do OpenBot > Mídia (chave própria).",
+    "A fal.ai recusou a chave de API salva no computador que executa este agente (o host). Nada foi gerado. Peça ao usuário para trocar a chave em Configurações do OpenBot > Mídia (chave própria) nesse computador.",
   "error.agent.ownMediaNoBalance":
-    "A fal.ai recusou o pedido porque a conta está sem saldo. Peça ao usuário para adicionar crédito na conta da fal.ai.",
+    "A fal.ai recusou o pedido porque a conta da fal.ai dessa chave está sem saldo. Nada foi gerado. Peça ao usuário para adicionar saldo à conta dele no site da fal.ai.",
   "error.agent.ownMediaTimeout":
     "A fal.ai não terminou a tempo. O OpenBot pediu à fal.ai para cancelar o pedido. Tente novamente mais tarde.",
   "error.agent.ownMediaTooLarge": "O arquivo da fal.ai é grande demais para salvar.",

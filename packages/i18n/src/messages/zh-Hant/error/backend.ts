@@ -188,7 +188,7 @@ export const messages = {
   "error.backend.videoGenerationFailed": "影片生成失敗。",
   "error.backend.videoGenerationNoVideo": "影片生成沒有返回影片。",
   "error.backend.videoGenerationInterrupted": "影片生成已中斷。",
-  "error.backend.grokVideoNoQuota": "你的 Grok 帳號無法生成影片。請改用點數生成影片。",
+  "error.backend.grokVideoNoQuota": "你的 Grok 帳號無法生成影片。請改用其他模型生成影片。",
   "error.backend.attachmentNotRegularFile": "只能附加普通檔案：{name}",
   "error.backend.attachmentCopyFailed": "OpenBot 無法複製 {name}。",
   "error.backend.routineNameRequired": "需要填寫自動化任務名稱。",

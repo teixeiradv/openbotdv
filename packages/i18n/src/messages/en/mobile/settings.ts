@@ -46,7 +46,7 @@ export const messages = defineMessages("mobile.settings", {
   "mobile.settings.billing.offers.server": "Get a cloud server",
   "mobile.settings.billing.offers.anotherServer": "Get another cloud server",
   "mobile.settings.billing.offers.serverHint": "Your agents keep working when your phone and computer are off.",
-  "mobile.settings.billing.noChangesInApp": "You can't change plans or buy credits in the app. We know it's not ideal.",
+  "mobile.settings.billing.noChangesInApp": "You can't change plans in the app. We know it's not ideal.",
   "mobile.settings.offers.serverTitle": "Cloud server plans",
   "mobile.settings.offers.yourPlan": "Your plan",
   "mobile.settings.offers.get": "Get {plan}",

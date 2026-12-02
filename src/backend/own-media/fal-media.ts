@@ -8,6 +8,7 @@ import { type OwnMediaFailed, type OwnMediaOutput, type OwnMediaProvider, ownMed
 
 const QUEUE_ORIGIN = "https://queue.fal.run";
 const BILLING_URL = "https://api.fal.ai/v1/account/billing?expand=credits";
+const KEY_PROBE_URL = `${QUEUE_ORIGIN}/fal-ai/flux/requests/00000000-0000-0000-0000-000000000000/status`;
 const MEDIA_HOST_SUFFIXES = ["fal.media", "fal.run", "fal.ai"];
 const REASON_LIMIT = 300;
 const DOWNLOAD_REDIRECTS = 3;
@@ -240,17 +241,24 @@ const generate = Effect.fn("FalMedia.generate")(function* (key: string, model: O
   return yield* download(file, model.kind);
 });
 
-const check = Effect.fn("FalMedia.check")(function* (key: string) {
-  const answer = yield* call(BILLING_URL, key, { method: "GET" }).pipe(
+const checkCall = (url: string, key: string) =>
+  call(url, key, { method: "GET" }).pipe(
     Effect.timeoutOrElse({ duration: CHECK_DEADLINE, orElse: () => Effect.fail(ownMediaFailed("timeout", null)) }),
     Effect.result,
   );
-  if (answer._tag === "Failure") return { status: "failed", reason: answer.failure.reason } satisfies OwnMediaKeyCheck;
-  const { status, body } = answer.success;
-  if (status === 401) return { status: "invalid" } satisfies OwnMediaKeyCheck;
-  if (status === 403) return { status: "valid", balance: null, currency: null } satisfies OwnMediaKeyCheck;
-  if (status !== 200) return { status: "failed", reason: `http_${status}` } satisfies OwnMediaKeyCheck;
-  const credits = recordOf(body?.credits);
+
+const check = Effect.fn("FalMedia.check")(function* (key: string) {
+  const probe = yield* checkCall(KEY_PROBE_URL, key);
+  if (probe._tag === "Failure") return { status: "failed", reason: probe.failure.reason } satisfies OwnMediaKeyCheck;
+  const { status: probeStatus } = probe.success;
+  if (httpFailure(probeStatus, probe.success.body, probe.success.text).reason === "balance")
+    return { status: "valid", balance: 0, currency: null } satisfies OwnMediaKeyCheck;
+  if (probeStatus === 401 || probeStatus === 403) return { status: "invalid" } satisfies OwnMediaKeyCheck;
+  if (probeStatus >= 500) return { status: "failed", reason: `http_${probeStatus}` } satisfies OwnMediaKeyCheck;
+  const billing = yield* checkCall(BILLING_URL, key);
+  if (billing._tag === "Failure" || billing.success.status !== 200)
+    return { status: "valid", balance: null, currency: null } satisfies OwnMediaKeyCheck;
+  const credits = recordOf(billing.success.body?.credits);
   const balance = credits?.current_balance;
   return {
     status: "valid",

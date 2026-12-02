@@ -45,7 +45,7 @@ export const messages = {
   "mobile.settings.billing.offers.server": "รับเซิร์ฟเวอร์คลาวด์",
   "mobile.settings.billing.offers.anotherServer": "รับเซิร์ฟเวอร์คลาวด์อีกเครื่อง",
   "mobile.settings.billing.offers.serverHint": "เอเจนต์ของคุณยังทำงานต่อได้เมื่อโทรศัพท์และคอมพิวเตอร์ปิดอยู่",
-  "mobile.settings.billing.noChangesInApp": "คุณเปลี่ยนแพ็กเกจหรือซื้อเครดิตในแอปไม่ได้ เราทราบดีว่าไม่สะดวกนัก",
+  "mobile.settings.billing.noChangesInApp": "คุณเปลี่ยนแพ็กเกจในแอปไม่ได้ เราทราบดีว่าไม่สะดวกนัก",
   "mobile.settings.offers.serverTitle": "แพ็กเกจเซิร์ฟเวอร์คลาวด์",
   "mobile.settings.offers.yourPlan": "แพ็กเกจของคุณ",
   "mobile.settings.offers.get": "รับ {plan}",
