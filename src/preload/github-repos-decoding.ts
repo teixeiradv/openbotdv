@@ -1,4 +1,6 @@
 import {
+  type GitHubRepoDownloadProgress,
+  isGitHubRepoDownloadProgress,
   isGitHubRepoDownloadResult,
   isGitHubRepoFile,
   isGitHubRepoSearchResult,
@@ -10,3 +12,7 @@ export const decodeGitHubRepoSearchResult = guardedDecoder(isGitHubRepoSearchRes
 export const decodeGitHubRepoTree = guardedDecoder(isGitHubRepoTree, "GitHub repository tree");
 export const decodeGitHubRepoDownloadResult = guardedDecoder(isGitHubRepoDownloadResult, "GitHub repository download");
 export const decodeGitHubRepoFile = guardedDecoder(isGitHubRepoFile, "GitHub repository file");
+export function decodeGitHubRepoDownloadProgress(value: unknown): GitHubRepoDownloadProgress | null {
+  if (!isGitHubRepoDownloadProgress(value)) return null;
+  return { operationId: value.operationId, phase: value.phase, percent: value.percent, bytes: value.bytes };
+}

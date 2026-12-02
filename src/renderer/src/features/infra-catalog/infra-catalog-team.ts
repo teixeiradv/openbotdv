@@ -73,23 +73,45 @@ function roleInstructions(type: InfraCatalogType, role: InfraCatalogTeamRole): s
     .slice(0, INPUT_LIMITS.agentInstructionsFile);
 }
 
+const INSTRUCTION_TRIES = 3;
+
 async function writeInstructions(
   port: Pick<InfraCatalogPort, "agent">,
   agentId: string,
   text: string,
 ): Promise<boolean> {
-  try {
-    const current = await port.agent.readAgentInstructions(agentId);
-    const merged = current.text.trim() ? `${current.text.trimEnd()}\n\n${text}` : text;
-    await port.agent.saveAgentInstructions({
-      agentId,
-      text: merged.slice(0, INPUT_LIMITS.agentInstructionsFile),
-      expected: current.text,
-    });
-    return true;
-  } catch {
-    return false;
+  for (let attempt = 0; attempt < INSTRUCTION_TRIES; attempt += 1) {
+    try {
+      const current = await port.agent.readAgentInstructions(agentId);
+      if (current.text.includes(text.trim())) return true;
+      const merged = current.text.trim() ? `${current.text.trimEnd()}\n\n${text}` : text;
+      await port.agent.saveAgentInstructions({
+        agentId,
+        text: merged.slice(0, INPUT_LIMITS.agentInstructionsFile),
+        expected: current.text,
+      });
+      return true;
+    } catch {}
   }
+  return false;
+}
+
+function briefingMessage(member: AgentTeamMember, teamName: string, leadName: string | null): string {
+  const role = member.purpose.trim() || member.name;
+  if (member.lead)
+    return [
+      `Você é ${member.name}, o coordenador do time "${teamName}". Seu papel: ${role}`,
+      "Suas instruções completas estão no seu arquivo de instruções.",
+      "Responda em português com uma frase curta: diga que o time está pronto e pergunte o que o usuário quer criar.",
+      "Não use ferramentas e não comece nenhum trabalho agora.",
+    ].join("\n");
+  return [
+    `Você é ${member.name} no time "${teamName}". Seu papel: ${role}`,
+    leadName ? `O coordenador do time é ${leadName}. Espere as tarefas dele.` : "Espere as tarefas do usuário.",
+    "Responda em português com uma frase curta confirmando seu papel. Não use ferramentas e não comece nenhum trabalho agora.",
+  ]
+    .join("\n")
+    .slice(0, INPUT_LIMITS.messageText);
 }
 
 async function addFolder(
@@ -116,7 +138,9 @@ export async function createTeamAgents(
   members: readonly AgentTeamMember[],
   port: Pick<InfraCatalogPort, "agent">,
   welcomeSupported: boolean,
+  teamName: string | null = null,
 ): Promise<TeamAgentsResult> {
+  const leadName = members.find((member) => member.lead)?.name ?? null;
   const agentIds: string[] = [];
   const failedNames: string[] = [];
   let leadAgentId: string | null = null;
@@ -125,17 +149,18 @@ export async function createTeamAgents(
   for (const [index, member] of members.entries()) {
     let agentId: string;
     try {
+      const input = newAgentInput(
+        {
+          name: member.name.slice(0, INPUT_LIMITS.agentName),
+          purpose: member.purpose.slice(0, INPUT_LIMITS.agentDescription),
+          avatarSeed: avatarSeed(member, index),
+          avatarHue: AVATAR_HUES[index % AVATAR_HUES.length] ?? null,
+        },
+        false,
+        welcomeSupported,
+      );
       const agent = await port.agent.createAgent(
-        newAgentInput(
-          {
-            name: member.name.slice(0, INPUT_LIMITS.agentName),
-            purpose: member.purpose.slice(0, INPUT_LIMITS.agentDescription),
-            avatarSeed: avatarSeed(member, index),
-            avatarHue: AVATAR_HUES[index % AVATAR_HUES.length] ?? null,
-          },
-          false,
-          welcomeSupported,
-        ),
+        teamName === null ? input : { ...input, initialMessage: briefingMessage(member, teamName, leadName) },
       );
       agentId = agent.id;
     } catch (error) {
@@ -159,7 +184,7 @@ export async function createAgentTeam(
   team: AgentTeamDraft,
   dependencies: InfraTeamDependencies,
 ): Promise<InfraTeamResult> {
-  const created = await createTeamAgents(team.members, dependencies.port, dependencies.welcomeSupported);
+  const created = await createTeamAgents(team.members, dependencies.port, dependencies.welcomeSupported, team.name);
   const agentIds = created.agentIds;
   const lead = created.leadAgentId ?? agentIds[0] ?? null;
   let channelId: string | null = null;

@@ -267,6 +267,7 @@ import { feedbackFacts, feedbackSender } from "./feedback";
 import { githubAppConfig } from "./github-connector-config";
 import { GitHubConnectorService } from "./github-connector-service";
 import { GitHubConnectorStore } from "./github-connector-store";
+import { localGitHubToken } from "./github-local-token";
 import { GitHubRelay, receiveGitHubDelivery } from "./github-relay";
 import { githubRepoApi } from "./github-repo-api";
 import { type GitHubRepoDownloadService, githubRepoDownload } from "./github-repo-download";
@@ -2882,7 +2883,7 @@ export async function createApplicationServices({
         .refreshAgentRuntime(agentId)
         .pipe(Effect.ensuring(Effect.sync(() => service.notifySkillsChanged(agentId)))),
     new LocalSkillLibrary(join(app.getPath("userData"), "local-skills"), () => service.listAgents()),
-    githubSkillSource((url, init) => fetch(url, init)),
+    githubSkillSource((url, init) => fetch(url, init), localGitHubToken()),
   );
   const marketplaceAgents = new AgentMarketplaceService(marketplaceAuth, service, skills);
   const agentTemplates = new AgentTemplateService(

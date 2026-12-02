@@ -13,6 +13,7 @@ export const GITHUB_REPO_LIMITS = {
   topics: 20,
   path: 4_096,
   searchResults: 50,
+  searchPages: 10,
   treeEntries: 5_000,
   fileBytes: 262_144,
 } as const;
@@ -37,6 +38,7 @@ export interface GitHubRepoSearchInput {
   query: string;
   sort?: GitHubRepoSearchSort;
   limit?: number;
+  page?: number;
   includeArchived?: boolean;
 }
 
@@ -45,6 +47,8 @@ export type GitHubRepoSearchResult =
       outcome: "found";
       repositories: GitHubRepoSummary[];
       total: number;
+      page: number;
+      hasMore: boolean;
       fetchedAt: string;
       cached: boolean;
       authenticated: boolean;
@@ -71,6 +75,21 @@ export interface GitHubRepoDownloadInput {
   agentId: string;
   ref?: string;
   folderName?: string;
+  operationId?: string;
+}
+
+export const GITHUB_REPO_DOWNLOAD_PHASES = ["starting", "downloading", "extracting", "finishing"] as const;
+export type GitHubRepoDownloadPhase = (typeof GITHUB_REPO_DOWNLOAD_PHASES)[number];
+
+export interface GitHubRepoDownloadProgress {
+  operationId: string;
+  phase: GitHubRepoDownloadPhase;
+  percent: number | null;
+  bytes: number;
+}
+
+export interface GitHubRepoDownloadCancelInput {
+  operationId: string;
 }
 
 export interface GitHubRepoDownloadResult {
@@ -80,6 +99,7 @@ export interface GitHubRepoDownloadResult {
   files: number;
   bytes: number;
   skipped: number;
+  method: "git" | "archive";
 }
 
 export interface GitHubRepoFileInput {
@@ -138,6 +158,7 @@ export function isGitHubRepoSearchInput(value: unknown): value is GitHubRepoSear
     value.query.trim().length > 0 &&
     (value.sort === undefined || isOneOf(GITHUB_REPO_SEARCH_SORTS, value.sort)) &&
     (value.limit === undefined || integerInRange(value.limit, 1, GITHUB_REPO_LIMITS.searchResults)) &&
+    (value.page === undefined || integerInRange(value.page, 1, GITHUB_REPO_LIMITS.searchPages)) &&
     (value.includeArchived === undefined || isBoolean(value.includeArchived))
   );
 }
@@ -163,7 +184,22 @@ export function isGitHubRepoDownloadInput(value: unknown): value is GitHubRepoDo
     isGitHubFullName(value.fullName) &&
     isIdentifier(value.agentId) &&
     (value.ref === undefined || isGitHubRef(value.ref)) &&
-    (value.folderName === undefined || isFolderName(value.folderName))
+    (value.folderName === undefined || isFolderName(value.folderName)) &&
+    (value.operationId === undefined || isIdentifier(value.operationId))
+  );
+}
+
+export function isGitHubRepoDownloadCancelInput(value: unknown): value is GitHubRepoDownloadCancelInput {
+  return isDynamicRecord(value) && isIdentifier(value.operationId);
+}
+
+export function isGitHubRepoDownloadProgress(value: unknown): value is GitHubRepoDownloadProgress {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.operationId) &&
+    isOneOf(GITHUB_REPO_DOWNLOAD_PHASES, value.phase) &&
+    (value.percent === null || integerInRange(value.percent, 0, 100)) &&
+    isNumber(value.bytes)
   );
 }
 
@@ -199,6 +235,8 @@ export function isGitHubRepoSearchResult(value: unknown): value is GitHubRepoSea
     value.repositories.length <= GITHUB_REPO_LIMITS.searchResults &&
     value.repositories.every(isGitHubRepoSummary) &&
     isNumber(value.total) &&
+    integerInRange(value.page, 1, GITHUB_REPO_LIMITS.searchPages) &&
+    isBoolean(value.hasMore) &&
     isString(value.fetchedAt) &&
     isBoolean(value.cached) &&
     isBoolean(value.authenticated)
@@ -235,7 +273,8 @@ export function isGitHubRepoDownloadResult(value: unknown): value is GitHubRepoD
     isBoundedString(value.path, GITHUB_REPO_LIMITS.path) &&
     isNumber(value.files) &&
     isNumber(value.bytes) &&
-    isNumber(value.skipped)
+    isNumber(value.skipped) &&
+    (value.method === "git" || value.method === "archive")
   );
 }
 

@@ -13,4 +13,5 @@ export const messages = {
   "error.githubRepos.writeFailed": "O OpenBot não conseguiu gravar o repositório no workspace do agente.",
   "error.githubRepos.fileTooLarge": "O arquivo passa de {limit} KB.",
   "error.githubRepos.notText": "O arquivo não é texto.",
+  "error.githubRepos.cancelled": "Você cancelou o download do repositório.",
 } as const satisfies PartialTranslation<typeof source>;

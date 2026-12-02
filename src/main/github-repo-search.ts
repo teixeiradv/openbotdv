@@ -16,6 +16,7 @@ import { GITHUB_API, type GitHubRepoApi, githubRepoFailure } from "./github-repo
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_ENTRIES = 64;
 const DEFAULT_LIMIT = 20;
+const SEARCH_RESULT_CAP = 1000;
 
 const repositorySchema = z.object({
   full_name: z.string(),
@@ -111,7 +112,8 @@ export function githubRepoSearch(api: GitHubRepoApi, now: () => number = Date.no
 
   const search = Effect.fn("GitHubRepoSearch.search")(function* (input: GitHubRepoSearchInput) {
     const limit = input.limit ?? DEFAULT_LIMIT;
-    const key = `search\n${input.query.trim()}\n${input.sort ?? "stars"}\n${limit}\n${input.includeArchived === true}`;
+    const page = input.page ?? 1;
+    const key = `search\n${input.query.trim()}\n${input.sort ?? "stars"}\n${limit}\n${page}\n${input.includeArchived === true}`;
     const hit = cached(key);
     if (hit && hit.outcome === "found" && "repositories" in hit) {
       const result: GitHubRepoSearchResult = { ...hit, cached: true };
@@ -119,7 +121,7 @@ export function githubRepoSearch(api: GitHubRepoApi, now: () => number = Date.no
     }
     const query = encodeURIComponent(input.query.trim());
     const answer = yield* api.request(
-      `${GITHUB_API}/search/repositories?q=${query}${searchSort(input)}&per_page=${limit}`,
+      `${GITHUB_API}/search/repositories?q=${query}${searchSort(input)}&per_page=${limit}&page=${page}`,
     );
     if (answer.outcome === "rate-limited") {
       const limited: GitHubRepoSearchResult = answer;
@@ -142,6 +144,11 @@ export function githubRepoSearch(api: GitHubRepoApi, now: () => number = Date.no
       outcome: "found",
       repositories,
       total: body.data.total_count,
+      page,
+      hasMore:
+        page < GITHUB_REPO_LIMITS.searchPages &&
+        page * limit < Math.min(body.data.total_count, SEARCH_RESULT_CAP) &&
+        body.data.items.length >= limit,
       fetchedAt: new Date(now()).toISOString(),
       cached: false,
       authenticated: answer.authenticated,
