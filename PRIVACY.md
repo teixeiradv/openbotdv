@@ -1611,8 +1611,9 @@ sends the prompt, the model settings and the input pictures (as data URLs in the
 queue API (`queue.fal.run`), with the key in the `Authorization` header. It reads the request status
 and result only from the `queue.fal.run` addresses that fal.ai returns, and downloads the file only
 from fal.ai's file hosts (`fal.media`, `fal.run`, `fal.ai`). The fal.ai account of the key pays for
-each file, not OpenBot. The Test button in Settings asks `api.fal.ai` for the account balance, which
-spends nothing. The file stays in the chat and in the `media` folder of the agent's workspace.
+each file, not OpenBot. The Test button in Settings, and Save and test, first ask `queue.fal.run` for
+the status of a request ID that does not exist, to check that fal.ai accepts the key, and then ask
+`api.fal.ai` for the account balance. Both spend nothing and send no prompt. The file stays in the chat and in the `media` folder of the agent's workspace.
 
 The key is encrypted with the system keyring (or OpenBot's own key file when the keyring cannot keep
 secrets) in the provider key file on that computer, and logs, exports and diagnostics redact it.

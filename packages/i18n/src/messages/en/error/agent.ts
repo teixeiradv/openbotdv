@@ -224,9 +224,9 @@ export const messages = defineMessages("error.agent", {
   "error.agent.ownMediaNoKey":
     "No fal.ai API key is saved on the computer that runs this agent (the host). Nothing was spent. Tell the user to add their own fal.ai key in OpenBot Settings > Media (own key) on that computer. A key saved on another computer does not apply. Show that row with openbot.show_setting and setting media.own-key.",
   "error.agent.ownMediaInvalidKey":
-    "fal.ai refused the API key. Nothing was made. Tell the user to check the key in OpenBot Settings > Media (own key).",
+    "fal.ai refused the API key that is saved on the computer that runs this agent (the host). Nothing was made. Tell the user to replace the key in OpenBot Settings > Media (own key) on that computer.",
   "error.agent.ownMediaNoBalance":
-    "fal.ai refused the request because the account has no balance. Tell the user to add credit to their fal.ai account.",
+    "fal.ai refused the request because the fal.ai account of the key has no balance. Nothing was made. Tell the user to add balance to their fal.ai account at fal.ai.",
   "error.agent.ownMediaTimeout":
     "fal.ai did not finish in time. OpenBot asked fal.ai to cancel the request. Try again later.",
   "error.agent.ownMediaTooLarge": "The file from fal.ai is too large to save.",
