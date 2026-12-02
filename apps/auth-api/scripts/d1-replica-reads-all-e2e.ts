@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { ACCOUNT_BOOKMARK_HEADER } from "@openbot/contracts/account-bookmark";
-import { CREDIT_MEDIA_REQUEST_PART } from "@openbot/contracts/credit-media";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { plugin } from "bun";
 import { getPlatformProxy } from "wrangler";
@@ -15,7 +14,6 @@ const ROOT = resolve(import.meta.dirname, "../../..");
 const OUT_DIR = join(ROOT, ".openbot-build", "d1-replica-reads-all-e2e");
 const WRANGLER = join(ROOT, "node_modules", ".bin", process.platform === "win32" ? "wrangler.cmd" : "wrangler");
 const API = "https://account.openbot.test";
-const GATEWAY = "https://openbot-media-gateway.internal";
 const REQUESTS_PER_TYPE = 10;
 const DAY_MS = 86_400_000;
 const NOW = Date.now();
@@ -44,7 +42,6 @@ const PRODUCTION_REQUESTS_2026_11_27: Record<string, number> = {
   "validate-batch": 3_533,
   "hosting servers": 2_725,
   "host ticket": 2_384,
-  credits: 2_313,
   me: 2_308,
   "member list": 1_078,
   "host registration": 828,
@@ -341,21 +338,6 @@ async function measure() {
       return { success: !sourceIpLimits.refuse };
     },
   };
-  const gatewayJobs: string[] = [];
-  const MEDIA_GATEWAY = {
-    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input instanceof Request ? input.url : input));
-      if (url.origin !== GATEWAY) return Response.json({ error: { code: "wrong_origin" } }, { status: 421 });
-      if (url.pathname === "/v1/models")
-        return Response.json({ models: [{ id: "image-one", upstream: "router", specs: {} }] });
-      if (url.pathname === "/v1/jobs" && init?.method === "POST") {
-        const id = `router-job-${gatewayJobs.length + 1}`;
-        gatewayJobs.push(id);
-        return Response.json({ upstream: "router", id, status: "queued", pollAfterSeconds: 3 });
-      }
-      return Response.json({ error: { code: "not_found" } }, { status: 404 });
-    },
-  };
   const env = {
     DB,
     AVATARS: bucket,
@@ -370,7 +352,6 @@ async function measure() {
     AUTH_IP_RATE_LIMITER: sourceIpLimiter,
     AUTH_TICKET_IP_RATE_LIMITER: sourceIpLimiter,
     CONTACT_IP_RATE_LIMITER: sourceIpLimiter,
-    MEDIA_GATEWAY,
     AUTH_EXPOSE_DEVELOPMENT_CODE: "true",
     REMOTE_SIGNAL_URL: "wss://signal.openbot.test",
     REMOTE_SIGNAL_HOMES: SIGNAL_HOMES,
@@ -437,7 +418,6 @@ async function measure() {
   }
   const ROUTES: [method: string, pattern: RegExp, file: string, params: string[]][] = [
     ["GET", /^\/v1\/me$/u, "v1/me.ts", []],
-    ["GET", /^\/v1\/me\/credits\/?$/u, "v1/me/credits/index.ts", []],
     ["GET", /^\/v2\/remote\/hosts\/?$/u, "v2/remote/hosts/index.ts", []],
     ["GET", /^\/v2\/remote\/owner-transfers\/?$/u, "v2/remote/owner-transfers/index.ts", []],
     ["GET", /^\/v2\/hosting\/servers\/?$/u, "v2/hosting/servers/index.ts", []],
@@ -456,7 +436,6 @@ async function measure() {
     ["POST", /^\/v2\/remote\/resume\/validate-batch$/u, "v2/remote/resume/validate-batch.ts", []],
     ["POST", /^\/v1\/auth\/email\/start$/u, "v1/auth/email/start.ts", []],
     ["POST", /^\/v1\/auth\/email\/verify$/u, "v1/auth/email/verify.ts", []],
-    ["POST", /^\/v1\/media\/jobs\/?$/u, "v1/media/jobs/index.ts", []],
     ["POST", /^\/v1\/auth\/company\/start$/u, "v1/auth/company/start.ts", []],
     ["POST", /^\/v2\/hosting\/claims\/redeem$/u, "v2/hosting/claims/redeem.ts", []],
     ["POST", /^\/v2\/server-claims\/redeem$/u, "v2/server-claims/redeem.ts", []],
@@ -552,24 +531,6 @@ async function measure() {
     });
   }
 
-  function mediaJob(token: string, model: string): Promise<Answer> {
-    const form = new FormData();
-    form.set(
-      CREDIT_MEDIA_REQUEST_PART,
-      JSON.stringify({
-        jobId: crypto.randomUUID(),
-        model,
-        prompt: "A red lighthouse on a cliff at dawn",
-        aspect: null,
-        resolution: null,
-        duration: null,
-        count: 1,
-        audio: false,
-      }),
-    );
-    return send("/v1/media/jobs", { method: "POST", body: form, token });
-  }
-
   async function signIn(email: string): Promise<{ token: string | null; start: Answer; verify: Answer }> {
     const start = await send("/v1/auth/email/start", json("POST", { email }));
     const verify = await send(
@@ -644,39 +605,11 @@ async function measure() {
      VALUES ('sub_owner', 'owner', 'cus_owner', 1000, 'eur', 'active', ?, 1)`,
     NOW + 30 * DAY_MS,
   );
-  await seed(
-    `INSERT INTO credit_ledger(entry_id, user_id, server_id, amount_tenths, kind, actor_user_id, reference, created_at)
-     VALUES ('purchase:owner', 'owner', NULL, 100000, 'purchase', 'owner', 'cs_owner', 1)`,
-  );
-  const imageSpecs = JSON.stringify({
-    aspects: ["1:1"],
-    defaultAspect: "1:1",
-    resolutions: [],
-    defaultResolution: null,
-    durations: [],
-    defaultDuration: null,
-    frames: 0,
-    references: 0,
-    audio: false,
-    maxCount: 1,
-    promptRequired: true,
-  });
-  await seed(
-    `INSERT INTO credit_media_models(model_id, upstream_id, kind, name, maker, variant, position, enabled, specs, upstream_params, updated_at)
-     VALUES ('image-one', 'up-image-1', 'image', 'Image One', 'Maker', NULL, 1, 1, ?1, '{}', 1)`,
-    imageSpecs,
-  );
-  await seed(
-    `INSERT INTO credit_media_prices(model_id, resolution, unit, credits, silent_credits, updated_at)
-     VALUES ('image-one', '', 'item', 1.5, NULL, 1)`,
-  );
-
   let memberBookmark: string | null = null;
   const mix: [type: string, request: (index: number) => Promise<Answer>][] = [
     ["me", () => send("/v1/me", { token: OWNER_TOKEN })],
     ["host list", () => send("/v2/remote/hosts", { token: MEMBER_TOKEN })],
     ["owner transfers", () => send("/v2/remote/owner-transfers", { token: MEMBER_TOKEN })],
-    ["credits", () => send("/v1/me/credits", { token: OWNER_TOKEN })],
     ["hosting servers", () => send("/v2/hosting/servers", { token: OWNER_TOKEN })],
     ["member list", () => send(`/v2/remote/hosts/${HOST_ID}/members`, { token: MEMBER_TOKEN })],
     [
@@ -754,7 +687,6 @@ async function measure() {
           token: OWNER_TOKEN,
         }),
     ],
-    ["credit charge", () => mediaJob(OWNER_TOKEN, "image-one")],
     [
       "remote session start",
       async () => {
@@ -838,7 +770,6 @@ async function measure() {
     me: 200,
     "host list": 200,
     "owner transfers": 200,
-    credits: 200,
     "hosting servers": 200,
     "member list": 200,
     "Signal session ticket": 200,
@@ -847,7 +778,6 @@ async function measure() {
     "live activity": 204,
     "sign-in": 200,
     "host registration": 201,
-    "credit charge": 202,
     "remote session start": 201,
     "invitation acceptance": 200,
   };
@@ -895,30 +825,6 @@ async function measure() {
       isDynamicRecord(missingToken.body.error) &&
       missingToken.body.error.code === "unauthorized",
     { status: missingToken.status, statements: missingToken.statements.map(describe) },
-  );
-
-  await catchUp();
-  const newcomer = await signIn("newcomer@example.test");
-  await catchUp();
-  const firstCredits = newcomer.token ? await send("/v1/me/credits", { token: newcomer.token }) : null;
-  check(
-    "read-after-write: the first credits request of an account shows the welcome credits that it wrote",
-    firstCredits?.status === 200 && Number(firstCredits.body.balance) > 0,
-    {
-      status: firstCredits?.status,
-      balance: firstCredits?.body.balance,
-      statements: firstCredits?.statements.map(describe),
-    },
-  );
-
-  await catchUp();
-  const balanceSql = /credit_ledger|credit_holds|credit_grants/u;
-  const charge = await mediaJob(OWNER_TOKEN, "image-one");
-  const balanceReads = charge.statements.filter((statement) => balanceSql.test(statement.sql));
-  check(
-    "a credit charge reads and holds the balance on the primary",
-    charge.status === 202 && balanceReads.length > 0 && balanceReads.every((entry) => entry.instance === "primary"),
-    { status: charge.status, balanceReads: balanceReads.map(describe) },
   );
 
   await catchUp();

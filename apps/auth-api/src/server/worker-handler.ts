@@ -6,17 +6,11 @@ import { OPENBOT_SECURITY_HEADERS, OPENBOT_SITE_URL } from "../lib/site-metadata
 import { checkAccessToken, isAccessToken } from "./access-tokens";
 import { sendAccountActivitySnapshots } from "./account-activity";
 import { createAccountAnalytics, createAccountEventDelivery } from "./account-analytics";
-import { withAccountLiveCredits } from "./account-live";
 import { type AuthRetentionResult, pruneExpiredAuthData, pruneExpiredRateLimits } from "./auth-data-retention";
-import { billingD1 } from "./billing-d1";
 import { BillingSales } from "./billing-sales";
 import { BillingService } from "./billing-service";
 import { captureBillingSnapshot } from "./billing-snapshots";
 import { canonicalHostRedirect, permanentTrailingSlashRedirect } from "./canonical-redirect";
-import { CreditAudit } from "./credit-audit";
-import { CreditBalanceSnapshots } from "./credit-balance-snapshots";
-import { CreditGrants } from "./credit-grants";
-import { CreditMediaService } from "./credit-media-service";
 import { withD1RequestSession } from "./d1-request-session";
 import { runApiEffect } from "./effect-runtime";
 import { retryPendingHostTruthSyncs, sweepPendingHostTruth } from "./host-truth";
@@ -26,7 +20,6 @@ import { readHostedPool } from "./hosted-pool-snapshot";
 import type { HostedServerBindings } from "./hosted-server-service";
 import { HostedSiteService } from "./hosted-site-service";
 import { enforceMarketplaceIngress, MarketplaceRateLimitError } from "./marketplace-request-policy";
-import { mediaGatewayFromBinding } from "./media-gateway";
 import { d1OverloadedRecently, observedD1 } from "./observed-d1";
 import { sharedPageCache } from "./page-cache";
 import { pageMarkdownResponse } from "./page-markdown";
@@ -241,36 +234,12 @@ export function createWorkerHandler(
             Effect.exit(tickSalesAnalytics(bindings, now)),
             Effect.exit(tickHostedPool(bindings, now)),
             Effect.exit(tickReferralCredit(bindings)),
-            Effect.exit(tickCreditHolds(bindings, now)),
-            Effect.exit(tickCreditGrants(bindings, now)),
-            Effect.exit(tickCreditBalanceSnapshots(bindings, now)),
             Effect.exit(tickAccountActivity(bindings, now)),
           ],
           { concurrency: "unbounded" },
         ).pipe(
-          Effect.flatMap(
-            ([
-              retentionExit,
-              sitesExit,
-              salesExit,
-              poolExit,
-              referralExit,
-              holdsExit,
-              grantsExit,
-              snapshotsExit,
-              activityExit,
-            ]) =>
-              Effect.all([
-                retentionExit,
-                sitesExit,
-                salesExit,
-                poolExit,
-                referralExit,
-                holdsExit,
-                grantsExit,
-                snapshotsExit,
-                activityExit,
-              ]),
+          Effect.flatMap(([retentionExit, sitesExit, salesExit, poolExit, referralExit, activityExit]) =>
+            Effect.all([retentionExit, sitesExit, salesExit, poolExit, referralExit, activityExit]),
           ),
         ),
       );
@@ -334,7 +303,6 @@ const tickReferralCredit = Effect.fn("ReferralCredit.tick")(function* (bindings:
   if (!secretKey) return;
   const billing = new BillingService({
     database: bindings.DB,
-    billing: billingD1(bindings),
     secretKey,
     webhookSecret: null,
     fetch: (input, init) => fetch(input, init),
@@ -342,66 +310,22 @@ const tickReferralCredit = Effect.fn("ReferralCredit.tick")(function* (bindings:
   yield* billing.releaseReferralCredit();
 });
 
-type AnalyticsBindings = Pick<
-  WorkerBindings,
-  "DB" | "OPENPANEL_CLIENT_ID" | "OPENPANEL_CLIENT_SECRET" | "ACCOUNT_LIVE" | "ACCOUNT_LIVE_MODE"
->;
+type AnalyticsBindings = Pick<WorkerBindings, "DB" | "OPENPANEL_CLIENT_ID" | "OPENPANEL_CLIENT_SECRET">;
 
 function tickAnalytics(bindings: AnalyticsBindings) {
   const sends: Effect.Effect<void>[] = [];
   const schedule = (send: Effect.Effect<void>) => {
     sends.push(send);
   };
-  const tracked = createAccountAnalytics({
+  const analytics = createAccountAnalytics({
     clientId: bindings.OPENPANEL_CLIENT_ID,
     clientSecret: bindings.OPENPANEL_CLIENT_SECRET,
     fetch: (input, init) => fetch(input, init),
     schedule,
     database: bindings.DB,
   });
-  const analytics = withAccountLiveCredits(tracked, bindings, schedule);
   return { analytics, flush: Effect.suspend(() => Effect.all(sends, { concurrency: "unbounded", discard: true })) };
 }
-
-const tickCreditHolds = Effect.fn("CreditHolds.tick")(function* (
-  bindings: AnalyticsBindings & { MEDIA_GATEWAY?: Fetcher | undefined },
-  now: number,
-) {
-  const { analytics, flush } = tickAnalytics(bindings);
-  const result = yield* new CreditMediaService({
-    database: bindings.DB,
-    billing: billingD1(bindings),
-    gateway: mediaGatewayFromBinding(bindings.MEDIA_GATEWAY),
-    now: () => now,
-    analytics,
-  })
-    .sweep()
-    .pipe(Effect.ensuring(flush));
-  const auditPruned = yield* new CreditAudit(bindings.DB, billingD1(bindings), () => now).prune();
-  if (Object.values(result).some(Boolean) || auditPruned > 0)
-    console.info("Credit hold sweep completed.", { ...result, auditPruned });
-});
-
-const tickCreditGrants = Effect.fn("CreditGrants.tick")(function* (bindings: AnalyticsBindings, now: number) {
-  const { analytics, flush } = tickAnalytics(bindings);
-  const result = yield* new CreditGrants({
-    database: bindings.DB,
-    billing: billingD1(bindings),
-    now: () => now,
-    analytics,
-  })
-    .sweep()
-    .pipe(Effect.ensuring(flush));
-  if (Object.values(result).some(Boolean)) console.info("Credit grant sweep completed.", result);
-});
-
-const tickCreditBalanceSnapshots = Effect.fn("CreditBalanceSnapshots.tick")(function* (
-  bindings: Pick<WorkerBindings, "DB">,
-  now: number,
-) {
-  const folded = yield* new CreditBalanceSnapshots(billingD1(bindings), () => now).fold();
-  if (folded > 0) console.info("Credit balance snapshot completed.", { folded });
-});
 
 const tickAccountActivity = Effect.fn("AccountActivity.tick")(function* (bindings: AnalyticsBindings, now: number) {
   const deliver = createAccountEventDelivery({

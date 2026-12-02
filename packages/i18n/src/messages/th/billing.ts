@@ -230,5 +230,4 @@ export const messages = {
   "billing.referral.loading": "กำลังโหลดลิงก์เชิญของคุณ…",
   "billing.referral.loadFailed": "โหลดลิงก์เชิญของคุณไม่สำเร็จ",
   "billing.referral.unavailable": "ลิงก์เชิญไม่พร้อมใช้งานบนเซิร์ฟเวอร์บัญชีนี้",
-  "billing.credits.amount": { other: "{amount} เครดิต" },
 } as const satisfies PartialTranslation<typeof source>;

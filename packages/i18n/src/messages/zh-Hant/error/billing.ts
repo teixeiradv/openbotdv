@@ -17,8 +17,6 @@ export const messages = {
   "error.billing.licenseUsersInUse": "許可證的使用者數不能少於目前正在使用的人數。",
   "error.billing.licensePaymentFailed": "新增使用者的付款失敗。請更新付款方式後重試。",
   "error.billing.licenseUnavailable": "許可證暫時不可用。",
-  "error.billing.mediaContentRefused":
-    "模型的安全檢查拒絕了提示詞或圖片。它常常拒絕真實人物、知名角色、品牌、暴力和成人內容。請修改後重試。未使用任何點數。",
   "error.billing.licenseOneUser": "該許可證只包含 1 位使用者。如需新增使用者，請改為團隊版。",
   "error.billing.licensePlanChange": "該許可證無法改為該方案。請取消它，然後購買新方案。",
   "error.billing.noLicense": "該帳號沒有許可證。",

@@ -245,5 +245,4 @@ export const messages = defineMessages("billing", {
   "billing.referral.loading": "Loading your invite link…",
   "billing.referral.loadFailed": "Could not load your invite link.",
   "billing.referral.unavailable": "Invite links are not available on this account server.",
-  "billing.credits.amount": { one: "{amount} credit", other: "{amount} credits" },
 });

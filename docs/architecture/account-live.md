@@ -5,7 +5,7 @@ has no binding and no mode. To stop it, set `ACCOUNT_LIVE_MODE` to `off`: the ro
 the clients go back to the 15-minute checks.
 
 Decided by the developer on 2026-11-29: one Durable Object for each user that tells the clients of
-that user when the server list, the profile or the credits change. D1 stays the source of truth.
+that user when the server list or the profile changes. D1 stays the source of truth.
 The object keeps no account data.
 
 ## Goal
@@ -43,7 +43,7 @@ socket, a change shows in about 1 s, and the timers run once an hour as a fallba
 4. A Worker write that changes account data adds `account-servers-changed` or
    `account-profile-changed` to the `remote_auth_events` outbox. The outbox dispatch calls
    `changed(topics, bookmark)` on the object of each target user, at the same time as the Signal
-   webhooks. A credit action that changes a balance calls it with `credits` after the write. The bookmark is a D1 primary bookmark.
+   webhooks. The bookmark is a D1 primary bookmark.
 5. The object increments its version and sends `{type: "changed", version, topics, bookmark}` to
    each socket.
 6. The client adopts the bookmark for its next account read, so that read sees the write, and
@@ -53,7 +53,7 @@ socket, a change shows in about 1 s, and the timers run once an hour as a fallba
 | --- | --- | --- | --- |
 | `servers` | host directory refresh | `retryHosts()` | server list refresh |
 | `profile` | `/v1/me` refresh | session check | profile refresh |
-| `credits` | ignored: the desktop app has no OpenBot credits | ignored | credit queries |
+| `credits` | ignored: the desktop app has no OpenBot credits | ignored | credit queries; the Worker no longer sends it |
 
 When the version in a message is more than the last version plus 1, or the `state` version after a
 reconnect is different, the client reloads all topics.
@@ -107,10 +107,6 @@ reconnect is different, the client reloads all topics.
   stays open until the next change, the next reconnect or the next hourly check. A Signal revocation
   still ends the remote sessions at once.
 - Outbox rows written before the deploy cause no message.
-- The `credits` message is a notification, not state: the Worker sends it after the response, with
-  no outbox. When it fails, D1 still has the balance, and the next check shows it.
-- A member of a server gets no `credits` message when the server wallet changes. Only the user who
-  made the credit action gets one.
 - Without `REMOTE_AUTH_WEBHOOK_SECRET`, the dispatch sends no webhook. When the mode is `on`, it
   marks each outbox event delivered after the object gets it, and Signal does not get the event.
   Production and `env.test` require the secret, so this occurs only in local development.

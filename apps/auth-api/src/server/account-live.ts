@@ -1,21 +1,11 @@
 import type { AccountLiveTopic } from "@openbot/contracts/account-live";
 import { Effect } from "effect";
-import type { AccountAnalytics, AccountAnalyticsEvent, CreditActionEvent } from "./account-analytics";
 import type { AccountLive } from "./account-live-object";
 
 export const ACCOUNT_LIVE_ACCOUNT_HEADER = "x-openbot-live-account";
 
 const ACCOUNT_LIVE_CHANGE_LIMIT = "1 second";
 const ACCOUNT_LIVE_CHANGE_CONCURRENCY = 6;
-const BALANCE_UNCHANGED_ACTIONS: ReadonlySet<CreditActionEvent["action"]> = new Set([
-  "checkout_started",
-  "checkout_expired",
-]);
-
-function changesCredits(event: AccountAnalyticsEvent): boolean {
-  return event.name === "credit_action" && !BALANCE_UNCHANGED_ACTIONS.has(event.action);
-}
-
 export interface AccountLiveBindings {
   readonly ACCOUNT_LIVE?: DurableObjectNamespace<AccountLive>;
   readonly ACCOUNT_LIVE_MODE?: string;
@@ -86,25 +76,4 @@ export function primaryBookmark(database: D1Database): Effect.Effect<string | nu
     await session.prepare("SELECT 1").first();
     return session.getBookmark();
   }).pipe(Effect.catch(() => Effect.succeed(null)));
-}
-
-export function withAccountLiveCredits(
-  analytics: AccountAnalytics,
-  bindings: AccountLiveBindings & { readonly DB: D1Database },
-  schedule: (work: Effect.Effect<void>) => void,
-): AccountAnalytics {
-  const live = accountLiveStore(bindings);
-  if (!live) return analytics;
-  return {
-    track: (accountId, event) => {
-      analytics.track(accountId, event);
-      if (!accountId || !changesCredits(event)) return;
-      schedule(
-        primaryBookmark(bindings.DB).pipe(
-          Effect.flatMap((bookmark) => live.changed([{ userId: accountId, topics: ["credits"] }], bookmark)),
-          Effect.asVoid,
-        ),
-      );
-    },
-  };
 }

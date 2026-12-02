@@ -80,7 +80,6 @@ function routes(session: Session): Route[] {
       auth: "browser",
       expectStatus: [200],
     },
-    { name: "GET /v1/me/credits", method: "GET", path: "/v1/me/credits", auth: "bearer", expectStatus: [200] },
     {
       name: "GET /v2/hosting/servers/:id/status",
       method: "GET",

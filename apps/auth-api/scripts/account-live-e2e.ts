@@ -358,15 +358,6 @@ try {
     bobServers,
   );
 
-  await probe({ op: "credits", userId: "alice" });
-  const credits = await alice.next();
-  check(
-    "credit change sends changed credits",
-    typeof credits === "object" && credits.version === 3 && credits.topics?.join(",") === "credits",
-    credits,
-  );
-  await aliceBrowser.next();
-
   const outbox = await probe({ op: "outbox" });
   const events = outbox.events ?? [];
   check(
@@ -383,7 +374,7 @@ try {
   const againState = await again.next();
   check(
     "reconnect gets the last version",
-    typeof againState === "object" && againState.type === "state" && againState.version === 3,
+    typeof againState === "object" && againState.type === "state" && againState.version === 2,
     againState,
   );
 

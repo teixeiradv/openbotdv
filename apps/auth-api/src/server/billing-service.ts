@@ -48,7 +48,7 @@ import {
 import type { ReferralMoney } from "@openbot/contracts/referral";
 import { isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
-import { Context, Effect, Exit, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { SOLD_OUT_PLANS } from "../lib/pricing-page";
 import {
   type AccountAnalytics,
@@ -68,13 +68,7 @@ import {
 } from "./billing-errors";
 import { isBillingHistoryLifecycleAction } from "./billing-history";
 import type { BillingOss } from "./billing-oss";
-import {
-  type BillingPurchase,
-  type CreditPurchase,
-  purchaseEvent,
-  reportPurchase,
-  subscriptionEnd,
-} from "./billing-purchase";
+import { type BillingPurchase, purchaseEvent, reportPurchase, subscriptionEnd } from "./billing-purchase";
 import { BillingReferral } from "./billing-referral";
 import {
   type BillingSales,
@@ -84,8 +78,6 @@ import {
   withoutTax,
 } from "./billing-sales";
 import { billingDetailsOf, checkoutCountryMismatch, checkoutTax, setCustomerBillingDetails } from "./billing-tax";
-import { CreditGrants } from "./credit-grants";
-import { CreditService, isCreditCheckoutEvent, isCreditInvoiceEvent } from "./credit-service";
 import type { HostedFailure } from "./hosted-server-service";
 import {
   type FailedLicenseInvoice,
@@ -169,7 +161,6 @@ export interface SubscriptionSync {
 
 export interface BillingServiceOptions {
   database: D1Database;
-  billing: D1Database;
   secretKey: string;
   webhookSecret: string | null;
   licenseTrialEnd?: number | null;
@@ -185,7 +176,6 @@ export interface BillingServiceOptions {
   onFirstPlanStarted?: (start: FirstPlanStart) => void;
   onLicenseEmail?: LicenseServiceOptions["onLicenseEmail"];
   onPurchase?: (purchase: BillingPurchase) => void;
-  onCreditPurchase?: (purchase: CreditPurchase) => void;
   vies?: ViesClient;
   onVatMismatch?: (text: string) => void;
   oss?: BillingOss;
@@ -284,12 +274,9 @@ export class BillingService {
   readonly #referral: BillingReferral;
   readonly #countryRequired: boolean;
   readonly license: LicenseService;
-  readonly credits: CreditService;
-  readonly #billing: D1Database;
 
   constructor(options: BillingServiceOptions) {
     const database = options.database;
-    this.#billing = options.billing;
     const stripe = new StripeClient(options.secretKey, options.fetch);
     this.#secretKey = options.secretKey;
     this.#webhookSecret = options.webhookSecret;
@@ -318,17 +305,6 @@ export class BillingService {
       referrals: new Referrals({ database, now }),
       now,
       ensureCustomer: (user) => this.ensureCustomer(user),
-    });
-    this.credits = new CreditService({
-      database,
-      billing: options.billing,
-      stripe,
-      secretKey: options.secretKey,
-      countryRequired: this.#countryRequired,
-      now,
-      ensureCustomer: (user) => this.ensureCustomer(user),
-      analytics: this.#analytics,
-      ...(options.onCreditPurchase ? { onPurchase: options.onCreditPurchase } : {}),
     });
     this.license = new LicenseService({
       database,
@@ -1037,12 +1013,6 @@ export class BillingService {
           .first<{ seen: number }>(),
       );
       if (seen) return;
-      yield* this.credits.webhook(event);
-      if (isCreditCheckoutEvent(event)) return yield* this.#recordEvent(event, now);
-      if (isCreditInvoiceEvent(event)) {
-        if (this.#oss) yield* this.#oss.record(event);
-        return yield* this.#recordEvent(event, now);
-      }
       const reversal = paymentReversal(event);
       const payment = reversal
         ? yield* this.#stripeCall(() => dependencies.stripe.getPaymentInvoice(reversal.paymentIntentId))
@@ -1174,17 +1144,7 @@ export class BillingService {
     if (!price && subscriptionLicenseItem(subscription)) {
       const ownerId = yield* this.#subscriptionOwner(subscription, customerId);
       if (!ownerId) return null;
-      const synced = yield* this.license.sync(subscription, ownerId, readAt);
-      const granted = yield* Effect.exit(
-        new CreditGrants({
-          database: dependencies.database,
-          billing: this.#billing,
-          now: dependencies.now,
-          analytics: dependencies.analytics,
-        }).issue(subscription.id),
-      );
-      if (Exit.isFailure(granted)) console.warn("billing: license credits wait for the next sweep", { subscriptionId });
-      return synced;
+      return yield* this.license.sync(subscription, ownerId, readAt);
     }
     const key = price ? planLookupKey(price) : null;
     const currency = subscription.currency.toLowerCase();

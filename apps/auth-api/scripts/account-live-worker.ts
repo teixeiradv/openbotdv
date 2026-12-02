@@ -1,7 +1,5 @@
 import { Effect } from "effect";
 import { issueAccessToken } from "../src/server/access-tokens";
-import { NO_ACCOUNT_ANALYTICS } from "../src/server/account-analytics";
-import { withAccountLiveCredits } from "../src/server/account-live";
 import { AccountLive } from "../src/server/account-live-object";
 import { accountLiveResponse } from "../src/server/account-live-route";
 import {
@@ -65,7 +63,6 @@ interface ProbeBindings extends WorkerBindings {
 export type ProbeRequest =
   | { op: "servers"; userIds: string[] }
   | { op: "profile"; userId: string }
-  | { op: "credits"; userId: string }
   | { op: "writes"; userId: string }
   | { op: "access-token"; userId: string; expiresInMs: number }
   | { op: "revoke"; userId: string }
@@ -115,16 +112,6 @@ async function probe(request: ProbeRequest, env: ProbeBindings): Promise<ProbeRe
   }
   if (request.op === "profile") {
     await Effect.runPromise(Effect.exit(notifyAccountProfileChanged(env, request.userId, schedule)));
-    await runScheduled(scheduled);
-    return { ok: true, scheduled: scheduled.length };
-  }
-  if (request.op === "credits") {
-    withAccountLiveCredits(NO_ACCOUNT_ANALYTICS, env, schedule).track(request.userId, {
-      name: "credit_action",
-      action: "purchased",
-      wallet: "personal",
-      credits: 10,
-    });
     await runScheduled(scheduled);
     return { ok: true, scheduled: scheduled.length };
   }

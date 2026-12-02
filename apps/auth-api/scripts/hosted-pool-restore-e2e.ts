@@ -180,7 +180,6 @@ function world(options: { archiveKeys?: boolean } = {}) {
   stripeCallsOfAllWorlds.push(stripeCalls);
   const billing = new BillingService({
     database: sqliteD1(database),
-    billing: sqliteD1(database),
     secretKey: "sk_test_none",
     webhookSecret: null,
     fetch: async (input) => {
