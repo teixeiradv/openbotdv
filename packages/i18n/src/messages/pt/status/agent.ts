@@ -148,4 +148,7 @@ export const messages = {
   "status.agent.compactionContinues": "A conexão parou enquanto o agente compactava o contexto. O agente continua.",
   "status.agent.providerExitContinues": "O agente parou antes de terminar a resposta. O agente continua.",
   "status.agent.branchTitle": "Chat ramificado",
+  "status.agent.ownMediaImageApproval": "Gerar uma imagem com {model} na fal.ai? A sua chave da fal.ai paga por ela.",
+  "status.agent.ownMediaVideoApproval": "Gerar um vídeo com {model} na fal.ai? A sua chave da fal.ai paga por ele.",
+  "status.agent.ownMediaAudioApproval": "Gerar áudio com {model} na fal.ai? A sua chave da fal.ai paga por ele.",
 } as const satisfies PartialTranslation<typeof source>;

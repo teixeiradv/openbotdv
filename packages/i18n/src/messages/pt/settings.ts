@@ -887,4 +887,28 @@ export const messages = {
   "settings.transfer.copy.open": "Abrir {server}",
   "settings.transfer.copy.loadFailed": "Não foi possível ler os agentes",
   "settings.transfer.copy.failed": "A cópia não terminou",
+  "settings.tab.ownMedia.title": "Mídia (chave própria)",
+  "settings.tab.ownMedia.description": "Os agentes geram imagens, vídeos e áudio com a sua própria chave da fal.ai.",
+  "settings.ownMedia.key.title": "Chave de API da fal.ai",
+  "settings.ownMedia.key.description":
+    "A sua conta da fal.ai paga por cada imagem, vídeo e áudio que os agentes geram. O OpenBot guarda a chave criptografada neste computador.",
+  "settings.ownMedia.key.placeholder": "Cole a chave",
+  "settings.ownMedia.key.save": "Salvar",
+  "settings.ownMedia.key.remove": "Remover",
+  "settings.ownMedia.key.check": "Testar",
+  "settings.ownMedia.key.saved": "Há uma chave salva.",
+  "settings.ownMedia.key.unreadable":
+    "O OpenBot não consegue ler as chaves salvas neste computador. Salve a chave novamente.",
+  "settings.ownMedia.key.get": "Obter uma chave na fal.ai",
+  "settings.ownMedia.check.valid": "A chave funciona.",
+  "settings.ownMedia.check.balance": "A chave funciona. Saldo: {balance}.",
+  "settings.ownMedia.check.invalid": "A fal.ai recusou a chave.",
+  "settings.ownMedia.check.missing": "Nenhuma chave salva.",
+  "settings.ownMedia.check.failed": "O OpenBot não conseguiu falar com a fal.ai. Tente novamente.",
+  "settings.ownMedia.saveFailed": "A chave não foi salva",
+  "settings.ownMedia.confirm.title": "Pedir confirmação antes de gerar",
+  "settings.ownMedia.confirm.description": "Mostra um cartão no chat antes que um agente gaste o seu saldo da fal.ai.",
+  "settings.ownMedia.models.title": "Modelos",
+  "settings.ownMedia.models.description":
+    "Imagem: Nano Banana, FLUX.1. Vídeo: Kling 2.5 Turbo, Veo 3.1 Fast, Seedance 1.0 Pro. Áudio: MiniMax Speech-02 HD, Lyria 2.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -47,6 +47,7 @@ const TARGETS: Record<Exclude<AppSettingLinkId, "island.show">, AppSettingLinkTa
   "computer-use.permissions": { tab: "computer-use", row: "computerUse.permissions.title" },
   "updates.track": { tab: "updates", row: "settings.updates.track.title" },
   "updates.auto-install": { tab: "updates", row: "settings.updates.autoInstall.title" },
+  "media.own-key": { tab: "own-media", row: "settings.ownMedia.key.title" },
 };
 
 export function appSettingLinkTarget(

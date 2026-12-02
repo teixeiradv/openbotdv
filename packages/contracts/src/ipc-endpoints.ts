@@ -506,6 +506,7 @@ import type {
   OnePasswordConnectorStatus,
   OnePasswordHostConnectInput,
 } from "./ipc-onepassword-connector";
+import type { OwnMediaConfirmInput, OwnMediaKeyCheck, OwnMediaSaveKeyInput, OwnMediaState } from "./ipc-own-media";
 import type { PasswordManagerConnectInput, PasswordManagerId, PasswordManagerStatus } from "./ipc-password-managers";
 import type { PromptCacheTtl, PromptCacheTtlSetting } from "./ipc-prompt-cache";
 import type {
@@ -1456,6 +1457,13 @@ export const IPC_ENDPOINTS = {
     create: request<undefined, RoutineFeed>()("routine-feed:create"),
     remove: request<undefined, RoutineFeed>()("routine-feed:remove"),
   },
+  ownMedia: {
+    getState: request<undefined, OwnMediaState>()("own-media:get-state"),
+    saveKey: request<OwnMediaSaveKeyInput, OwnMediaState>()("own-media:save-key"),
+    removeKey: request<undefined, OwnMediaState>()("own-media:remove-key"),
+    checkKey: request<undefined, OwnMediaKeyCheck>()("own-media:check-key"),
+    setConfirm: request<OwnMediaConfirmInput, OwnMediaState>()("own-media:set-confirm"),
+  },
   billing: {
     getState: request<undefined, BillingState>()("billing:get-state"),
     openPortal: request<BillingPortalRequest, void>()("billing:open-portal"),
@@ -2158,6 +2166,7 @@ export const IPC_GROUP_PATHS = {
   vault: "vault",
   hostedSites: "hostedSites",
   routineFeed: "routineFeed",
+  ownMedia: "ownMedia",
   workflows: "workflows",
   crm: "crm",
   githubRepos: "githubRepos",

@@ -140,6 +140,8 @@ import {
   decodeMemory,
   decodeMemorySelection,
   decodeOptionalMemorySelection,
+  decodeOwnMediaKeyCheck,
+  decodeOwnMediaState,
   decodePendingPrompts,
   decodeProviderApiKeyState,
   decodeProviderCodeLoginStart,
@@ -1188,6 +1190,13 @@ const openbotApi: OpenBotDesktopApi = {
     get: decodeRoutineFeed,
     create: decodeRoutineFeed,
     remove: decodeRoutineFeed,
+  }),
+  ownMedia: bridgeGroup(IPC_ENDPOINTS.ownMedia, {
+    getState: decodeOwnMediaState,
+    saveKey: decodeOwnMediaState,
+    removeKey: decodeOwnMediaState,
+    checkKey: decodeOwnMediaKeyCheck,
+    setConfirm: decodeOwnMediaState,
   }),
   billing: bridgeGroup(IPC_ENDPOINTS.billing, {
     getState: decodeBillingState,

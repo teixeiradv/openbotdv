@@ -30,6 +30,8 @@ import {
   isClientAgentModelOption,
   isClientAgentSummary,
   isHiddenAgentsSnapshot,
+  isOwnMediaKeyCheck,
+  isOwnMediaState,
   isProviderAccountId,
   isProviderAccountPool,
   isProviderAccountStatus,
@@ -63,6 +65,8 @@ export const decodeAutomationRunCommand = guardedDecoder(isString, "run command 
 export const decodeSideQuestionAnswer = guardedDecoder(isString, "side question answer");
 export const decodeRoutineCalendar = guardedDecoder(isRoutineCalendar, "routine calendar response");
 export const decodeRoutineFeed = guardedDecoder(isRoutineFeed, "routine feed response");
+export const decodeOwnMediaState = guardedDecoder(isOwnMediaState, "own media state response");
+export const decodeOwnMediaKeyCheck = guardedDecoder(isOwnMediaKeyCheck, "own media key check response");
 
 export function decodeProviderApiKeyState(value: unknown): ProviderApiKeyState {
   if (

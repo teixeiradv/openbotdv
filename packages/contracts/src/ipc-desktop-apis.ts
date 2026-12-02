@@ -60,6 +60,7 @@ export type BillingDesktopApi = GroupApi<IpcEndpoints["billing"]>;
 export type ReferralDesktopApi = GroupApi<IpcEndpoints["referral"]>;
 export type LicenseDesktopApi = GroupApi<IpcEndpoints["license"]>;
 export type RoutineFeedDesktopApi = GroupApi<IpcEndpoints["routineFeed"]>;
+export type OwnMediaDesktopApi = GroupApi<IpcEndpoints["ownMedia"]>;
 
 export type HostedServersDesktopApi = GroupApi<IpcEndpoints["hostedServers"]>;
 

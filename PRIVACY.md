@@ -1645,6 +1645,22 @@ Network traffic can also occur when:
 - a Telegram chat is connected. See [Telegram connections](#telegram-connections);
 - a WhatsApp number is linked. See [WhatsApp connections](#whatsapp-connections).
 
+## Agent media with your own fal.ai key
+
+When the user saves a fal.ai API key in Settings > Media (own key), agents can make images, videos and
+audio with `generate_image`, `generate_video` and `generate_audio`. The computer that runs the agent
+sends the prompt, the model settings and the input pictures (as data URLs in the request) to fal.ai's
+queue API (`queue.fal.run`), with the key in the `Authorization` header. It reads the request status
+and result only from the `queue.fal.run` addresses that fal.ai returns, and downloads the file only
+from fal.ai's file hosts (`fal.media`, `fal.run`, `fal.ai`). The fal.ai account of the key pays for
+each file, not OpenBot. The Test button in Settings asks `api.fal.ai` for the account balance, which
+spends nothing. The file stays in the chat and in the `media` folder of the agent's workspace.
+
+The key is encrypted with the system keyring (or OpenBot's own key file when the keyring cannot keep
+secrets) in the provider key file on that computer, and logs, exports and diagnostics redact it.
+The key never goes to the account service or over the Team API. fal.ai's own privacy policy covers
+what fal.ai keeps.
+
 ## Webhook routines
 
 An administrator can give a routine a webhook trigger. The routine then gets a public URL and a

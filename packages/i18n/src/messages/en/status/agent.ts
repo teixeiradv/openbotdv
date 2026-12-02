@@ -197,4 +197,7 @@ export const messages = defineMessages("status.agent", {
     "I finished the browser takeover in tab {tabId}. Take a fresh snapshot and continue.",
   "status.agent.takeoverLateCancelled":
     "I cancelled the browser takeover in tab {tabId}. Do not try it again until I ask.",
+  "status.agent.ownMediaImageApproval": "Make an image with {model} on fal.ai? Your fal.ai key pays for it.",
+  "status.agent.ownMediaVideoApproval": "Make a video with {model} on fal.ai? Your fal.ai key pays for it.",
+  "status.agent.ownMediaAudioApproval": "Make audio with {model} on fal.ai? Your fal.ai key pays for it.",
 });

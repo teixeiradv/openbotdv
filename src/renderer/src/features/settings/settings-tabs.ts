@@ -5,6 +5,7 @@ import {
   CircleArrowDown,
   CreditCard,
   Gift,
+  Image,
   Keyboard,
   Mic,
   MousePointer2,
@@ -29,6 +30,7 @@ export type SettingsTab =
   | "dynamic-island"
   | "agent-dock"
   | "computer-use"
+  | "own-media"
   | "profile"
   | "billing"
   | "referral"
@@ -246,6 +248,18 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     icon: MousePointer2,
     group: "settings.sections.group.thisComputer",
     rows: [{ titleKey: "computerUse.permissions.title", descriptionKey: "computerUse.permissions.description" }],
+  },
+  {
+    value: "own-media",
+    titleKey: "settings.tab.ownMedia.title",
+    descriptionKey: "settings.tab.ownMedia.description",
+    icon: Image,
+    group: "settings.sections.group.thisComputer",
+    rows: [
+      { titleKey: "settings.ownMedia.key.title", descriptionKey: "settings.ownMedia.key.description" },
+      { titleKey: "settings.ownMedia.confirm.title", descriptionKey: "settings.ownMedia.confirm.description" },
+      { titleKey: "settings.ownMedia.models.title", descriptionKey: "settings.ownMedia.models.description" },
+    ],
   },
   {
     value: "updates",
