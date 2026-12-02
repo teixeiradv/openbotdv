@@ -1,5 +1,6 @@
 import {
   AppWindow,
+  ArrowUp,
   Bell,
   BellOff,
   CheckCheck,
@@ -31,9 +32,36 @@ export function SidebarAgentContextMenu(menuProps: { agent: AgentProfile; pinned
     const section = assigned ? customSectionById().get(assigned) : undefined;
     return section ? t("sidebar.agentMenu.restoreTo", { section: section.name }) : t("sidebar.agentMenu.restore");
   };
+  const sameSectionAgent = (agentId: string) =>
+    agentId !== menuProps.agent.id &&
+    (props.layout.agentAssignments[agentId] ?? null) === (props.layout.agentAssignments[menuProps.agent.id] ?? null);
+  const moveToTop = () => {
+    const rank = new Map(props.layout.agentOrder.map((agentId, index) => [agentId, index]));
+    const firstAgentId = props.agents
+      .filter((agent) => sameSectionAgent(agent.id))
+      .sort(
+        (left, right) =>
+          (rank.get(left.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(right.id) ?? Number.MAX_SAFE_INTEGER),
+      )[0]?.id;
+    if (!firstAgentId) return;
+    void props
+      .onMutateLayout({
+        type: "move-agent",
+        agentId: menuProps.agent.id,
+        sectionId: props.layout.agentAssignments[menuProps.agent.id] ?? null,
+        beforeAgentId: firstAgentId,
+      })
+      .catch(() => undefined);
+  };
   return (
     <ContextMenu.Portal>
       <ContextMenu.Content class="agent-context-menu" aria-label={t("sidebar.agentMenu.label")}>
+        <Show when={props.layoutMutable && props.agents.some((agent) => sameSectionAgent(agent.id))}>
+          <ContextMenu.Item onSelect={moveToTop}>
+            <ArrowUp class="agent-context-icon size-4" aria-hidden="true" />
+            <span>{t("sidebar.agentMenu.moveToTop")}</span>
+          </ContextMenu.Item>
+        </Show>
         <ContextMenu.Item
           data-cuelume-tap="toggle"
           onSelect={() => (menuProps.pinned ? props.onUnpin(ref()) : props.onPin(ref()))}

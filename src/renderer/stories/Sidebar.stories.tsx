@@ -289,6 +289,16 @@ export const Populated: Story = {
   decorators: [(Story) => <div style={{ width: "280px", height: "100vh" }}>{Story()}</div>],
 };
 
+export const CleanAgentList: Story = {
+  args: {
+    agents: sidebarAgents,
+    layout: sectionedLayout,
+    agentStates: { chief: { kind: "working" }, research: { kind: "unread", count: 3 } },
+    pinnedItems: [],
+  },
+  decorators: [(Story) => <div style={{ width: "280px", height: "100vh" }}>{Story()}</div>],
+};
+
 export const RecentActivity: Story = {
   args: { chatOrder: "recent", pinnedItems: pinnedOne },
   decorators: [(Story) => <div style={{ width: "280px", height: "100vh" }}>{Story()}</div>],

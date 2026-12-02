@@ -15,6 +15,7 @@ export const assignAgentSectionToolSchema = z
   .object({
     agentId: z.string().min(1).max(INPUT_LIMITS.identifier),
     sectionId: sectionId.nullable(),
+    position: z.number().int().min(0).max(INPUT_LIMITS.hostAgents).optional(),
   })
   .strict();
 
@@ -55,7 +56,28 @@ export const handleSidebarTool = Effect.fn("SidebarTools.handle")(function* (
         return openBotToolFailure(
           "Unknown agent or channel. Use an id from openbot.list_agents or openbot.list_channels.",
         );
-      action = { type: "assign", ...assignment };
+      if (assignment.position === undefined) {
+        action = { type: "assign", agentId: assignment.agentId, sectionId: assignment.sectionId };
+      } else {
+        const layout = sidebar?.getSnapshot();
+        if (!layout) return yield* new ToolOperationFailed({ cause: new Error("Sidebar sections are unavailable.") });
+        const allIds = new Set([...agentIds(), ...channelIds()]);
+        const sectionMembers = [...allIds]
+          .filter((id) => id !== assignment.agentId)
+          .filter((id) => (layout.agentAssignments[id] ?? null) === assignment.sectionId);
+        const ordered = [...layout.agentOrder, ...sectionMembers].filter(
+          (id, index, values) => sectionMembers.includes(id) && values.indexOf(id) === index,
+        );
+        if (assignment.position > ordered.length)
+          return openBotToolFailure(`Position must be between 0 and ${ordered.length}.`);
+        const beforeAgentId = ordered[assignment.position] ?? null;
+        action = {
+          type: "move-agent",
+          agentId: assignment.agentId,
+          sectionId: assignment.sectionId,
+          beforeAgentId,
+        };
+      }
       break;
     }
     default:
