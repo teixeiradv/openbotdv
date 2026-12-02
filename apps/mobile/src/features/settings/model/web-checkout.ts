@@ -34,8 +34,6 @@ export function useWebCheckout(fallbackError: string) {
       running.current = false;
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.billing(queryScope) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.credits(queryScope) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.creditActivity(queryScope) });
     }
   };
 

@@ -9,7 +9,7 @@ import {
   FlowLanes,
 } from "@/features/workflows/components/workflow-flow-canvas";
 import { FlowStepCard } from "@/features/workflows/components/workflow-flow-view";
-import { type NodeCredits, useMediaCredits } from "@/features/workflows/model/use-media-credits";
+import { useMediaPrices } from "@/features/workflows/model/use-media-prices";
 import { openAddStep, openStep, useWorkflowStepMenu } from "@/features/workflows/model/use-workflow-step-menu";
 import type { WorkflowDraft } from "@/features/workflows/model/workflow-draft";
 import type { FlowList, WorkflowOutline } from "@/features/workflows/model/workflow-outline";
@@ -26,13 +26,13 @@ function FlowStep({
   draft,
   agents,
   problem,
-  credits,
+  price,
 }: {
   node: WorkflowNode;
   draft: WorkflowDraft;
   agents: readonly MobileAgent[];
   problem: string | undefined;
-  credits: NodeCredits | undefined;
+  price: number | undefined;
 }) {
   const { t } = useText();
   const { structural, actions, onAction } = useWorkflowStepMenu(node, draft);
@@ -41,7 +41,7 @@ function FlowStep({
       node={node}
       agents={agents}
       problem={problem}
-      credits={credits}
+      price={price}
       press={{
         kind: "edit",
         actions: structural ? actions : [],
@@ -66,11 +66,11 @@ export function WorkflowFlow({
 }) {
   const { t } = useText();
   const byId = new Map(draft.graph.nodes.map((node) => [node.id, node]));
-  const { byNode } = useMediaCredits(draft.serverId, draft.graph.nodes);
+  const { byNode } = useMediaPrices(draft.serverId, draft.graph.nodes);
   const step = (id: string) => {
     const node = byId.get(id);
     return node ? (
-      <FlowStep node={node} draft={draft} agents={agents} problem={problems.get(id)} credits={byNode.get(id)} />
+      <FlowStep node={node} draft={draft} agents={agents} problem={problems.get(id)} price={byNode.get(id)} />
     ) : null;
   };
   const list = (name: FlowList) => (

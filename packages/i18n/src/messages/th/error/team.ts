@@ -141,7 +141,6 @@ export const messages = {
   "error.team.claudeUserSetupUnsupported": "การเชื่อมต่อนี้ไม่รองรับสวิตช์การตั้งค่า Claude Code",
   "error.team.claudeCompactWindowUnsupported": "การเชื่อมต่อนี้ไม่รองรับขนาดการบีบอัดของ Claude",
   "error.team.cacheExpiryCompactionUnsupported": "การเชื่อมต่อนี้ไม่รองรับการบีบอัดก่อนแคชหมดอายุ",
-  "error.team.mediaApprovalCreditsInvalid": "ป้อนจำนวนเครดิตเป็นจำนวนเต็มตั้งแต่ 0 ถึง 100,000",
   "error.team.providerEnvironmentUnsupported": "การเชื่อมต่อนี้ไม่รองรับตัวแปรของผู้ให้บริการ",
   "error.team.modelVisibilityUnsupported": "การเชื่อมต่อนี้ไม่รองรับรายการโมเดล",
   "error.team.providerDefaultUnsupported": "การเชื่อมต่อนี้ไม่รองรับผู้ให้บริการเริ่มต้น",

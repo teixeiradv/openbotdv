@@ -127,60 +127,6 @@
   white-space: nowrap;
 }
 
-.credit-pack-card {
-  position: relative;
-  isolation: isolate;
-  aspect-ratio: 1.6;
-  border-radius: var(--openbot-radius-xl);
-  color: var(--credit-light);
-  transition:
-    translate var(--openbot-duration-normal) var(--openbot-ease-out),
-    --credit-glow var(--openbot-duration-normal) var(--openbot-ease-out);
-}
-
-.credit-pack-card::before,
-.credit-pack-card::after {
-  position: absolute;
-  border-radius: inherit;
-  content: "";
-  pointer-events: none;
-}
-
-.credit-pack-card::after {
-  z-index: -2;
-  inset: 0;
-  opacity: var(--credit-glow);
-  box-shadow:
-    0 0 6px 1px oklch(from var(--credit-tier) calc(l + 0.1) calc(c * 1.2) h),
-    0 0 22px 4px color-mix(in oklab, var(--credit-tier) 70%, var(--openbot-transparent)),
-    0 8px 64px 12px color-mix(in oklab, var(--credit-tier) 32%, var(--openbot-transparent));
-}
-
-.credit-pack-card::before {
-  z-index: -1;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      -55deg,
-      color-mix(in srgb, var(--credit-light) 6%, var(--openbot-transparent)) 0 14px,
-      var(--openbot-transparent) 14px 28px
-    ),
-    linear-gradient(
-      180deg,
-      oklch(from var(--credit-tier) calc(l + 0.12) calc(c * 1.1) calc(h + 14)),
-      var(--credit-tier) 42%,
-      oklch(from var(--credit-tier) calc(l - 0.1) c calc(h - 6)) 74%,
-      oklch(from var(--credit-tier) calc(l - 0.2) calc(c * 0.9) calc(h - 10))
-    );
-  box-shadow:
-    inset 0 2px 2px color-mix(in srgb, var(--credit-light) 85%, var(--openbot-transparent)),
-    inset 0 6px 10px -2px color-mix(in srgb, var(--credit-light) 40%, var(--openbot-transparent)),
-    inset 2px 0 4px -1px color-mix(in srgb, var(--credit-light) 35%, var(--openbot-transparent)),
-    inset -2px 0 4px -1px color-mix(in srgb, var(--credit-light) 35%, var(--openbot-transparent)),
-    inset 0 -3px 6px color-mix(in srgb, var(--credit-ink) 22%, var(--openbot-transparent));
-  filter: blur(1.4px);
-}
-
 .credit-emblem-stop-top {
   stop-color: var(--credit-light);
 }
@@ -229,7 +175,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .credit-pack-card,
   .credit-emblem-spark {
     transition: none;
   }

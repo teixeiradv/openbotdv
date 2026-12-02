@@ -26,7 +26,7 @@ import {
 import { hostedServerInSetup, HOSTED_PLAN_TEXT as PLAN_TEXT } from "@/features/servers/model/hosted-server-plans";
 import { useServerPlush } from "@/features/servers/model/server-plush";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
-import { hexColor } from "@/features/settings/model/credit-pack-look";
+import { hexColor } from "@/features/settings/model/hex-color";
 import { useStoreOffers } from "@/features/settings/model/store-offers";
 import { useMobileWorkspace } from "@/features/workspace/context/mobile-workspace-context";
 import { queryKeys } from "@/features/workspace/model/query-keys";

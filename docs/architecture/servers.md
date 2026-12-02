@@ -1552,8 +1552,9 @@ server, on the web client and in the mobile app.
 
 The desktop host no longer serves `media-approval-credits-v1`, `media-approval-choice-v1` or
 `openbot-credits-events-v1`: the desktop app has no OpenBot credits, credits hold card, media approval
-card or Credits rail item. The two paragraphs below record the released behaviour for peers in the
-support window.
+card or Credits rail item. The mobile app no longer reads them: it has no Credits screens, credits bar
+in the server drawer or agent media approval setting. The two paragraphs below record the released
+behaviour for peers in the support window.
 
 `media-approval-credits-v1` reads and sets the credit approval limit of the host's agents
 (`openbot-media-approval-credits-v1.json`; `credits` is a whole number from 0 to 100,000, default 50).

@@ -1,22 +1,13 @@
-import {
-  isMediaApprovalCredits,
-  isSkillLearningMode,
-  RESPONSE_STYLES,
-  type ResponseStyle,
-} from "@openbot/contracts/ipc";
+import { isSkillLearningMode, RESPONSE_STYLES, type ResponseStyle } from "@openbot/contracts/ipc";
 import { type QueryKey, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Input, Typography } from "heroui-native";
-import BellRing from "lucide-react-native/icons/bell-ring";
+import { Typography } from "heroui-native";
 import BookOpen from "lucide-react-native/icons/book-open";
-import Bot from "lucide-react-native/icons/bot";
 import Brain from "lucide-react-native/icons/brain";
 import BrainCog from "lucide-react-native/icons/brain-cog";
-import Coins from "lucide-react-native/icons/coins";
 import Smile from "lucide-react-native/icons/face-slightly-smiling";
 import Globe from "lucide-react-native/icons/globe";
 import MousePointerClick from "lucide-react-native/icons/mouse-pointer-click";
 import { useState } from "react";
-import { View } from "react-native";
 import { useUniwind } from "uniwind";
 import { useQueryScope } from "@/features/auth/context/mobile-session-context";
 import { RESPONSE_STYLE_LABEL_KEYS, useServerPersonality } from "@/features/servers/model/use-server-personality";
@@ -289,102 +280,6 @@ export function ServerRemoteChatContentRow({ serverId }: { serverId: string }) {
           dark={theme === "dark"}
           onValueChange={(enabled) => {
             if (current && enabled !== current.enabled) setting.save(() => setRemoteChatContent(enabled, serverId));
-          }}
-        />
-      </SettingsRow>
-    </SettingsSection>
-  );
-}
-
-function creditsOf(text: string): number | null {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const credits = Number(trimmed);
-  return isMediaApprovalCredits(credits) ? credits : null;
-}
-
-export function ServerMediaApprovalCreditsRow({ serverId }: { serverId: string }) {
-  const { t } = useText();
-  const { theme } = useUniwind();
-  const { loadMediaApprovalCredits, setMediaApprovalCredits } = useMobileWorkspaceActions();
-  const setting = useHostSetting(
-    queryKeys.mediaApprovalCredits(useQueryScope(), serverId),
-    () => loadMediaApprovalCredits(serverId),
-    t("mobile.server.settings.mediaApprovalCreditsLoadFailed"),
-    t("mobile.server.settings.mediaApprovalCreditsSaveFailed"),
-  );
-  const [draft, setDraft] = useState<string | null>(null);
-  const current = setting.value;
-  const text = draft ?? (current ? String(current.credits) : "");
-  const invalid = draft !== null && creditsOf(draft) === null;
-
-  function commit() {
-    if (!current || draft === null) return;
-    const credits = creditsOf(draft);
-    if (credits === null) return;
-    setDraft(null);
-    if (credits !== current.credits) setting.save(() => setMediaApprovalCredits({ credits }, serverId));
-  }
-
-  const error = invalid ? t("error.team.mediaApprovalCreditsInvalid") : setting.error;
-  return (
-    <SettingsSection footer={error}>
-      <SettingsRow leading={<RowIcon icon={Bot} />}>
-        <SettingsSwitch
-          value={current?.agents ?? false}
-          disabled={!current || setting.saving}
-          label={t("mobile.server.settings.mediaApprovalAgents")}
-          dark={theme === "dark"}
-          onValueChange={(agents) => {
-            if (current && agents !== current.agents)
-              setting.save(
-                () => setMediaApprovalCredits({ agents }, serverId),
-                t("mobile.server.settings.mediaApprovalAgentsSaveFailed"),
-              );
-          }}
-        />
-      </SettingsRow>
-      {current?.agents === false ? null : (
-        <SettingsRow
-          leading={<RowIcon icon={Coins} />}
-          disclosure={false}
-          trailing={
-            current ? (
-              <View className="flex-row items-center gap-2">
-                <Input
-                  accessibilityLabel={t("mobile.server.settings.mediaApprovalCredits")}
-                  value={text}
-                  editable={!setting.saving}
-                  keyboardType="number-pad"
-                  returnKeyType="done"
-                  maxLength={6}
-                  textAlign="right"
-                  isInvalid={invalid}
-                  className="w-24"
-                  onChangeText={setDraft}
-                  onSubmitEditing={commit}
-                  onBlur={commit}
-                />
-                <Typography.Paragraph>{t("mobile.server.settings.mediaApprovalCreditsUnit")}</Typography.Paragraph>
-              </View>
-            ) : null
-          }
-        >
-          <Typography.Paragraph>{t("mobile.server.settings.mediaApprovalCredits")}</Typography.Paragraph>
-        </SettingsRow>
-      )}
-      <SettingsRow leading={<RowIcon icon={BellRing} />}>
-        <SettingsSwitch
-          value={current?.askWhenBlocked ?? true}
-          disabled={!current || setting.saving}
-          label={t("mobile.server.settings.mediaApprovalAsk")}
-          dark={theme === "dark"}
-          onValueChange={(askWhenBlocked) => {
-            if (current && askWhenBlocked !== current.askWhenBlocked)
-              setting.save(
-                () => setMediaApprovalCredits({ askWhenBlocked }, serverId),
-                t("mobile.server.settings.mediaApprovalAskSaveFailed"),
-              );
           }}
         />
       </SettingsRow>

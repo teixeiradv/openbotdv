@@ -676,7 +676,7 @@ Without the capability a client hides the row for that host.
 
 The desktop host no longer serves the OpenBot credits capabilities `media-approval-credits-v1`,
 `media-approval-choice-v1`, `openbot-credits-events-v1`, `workflows-credit-media-v1` and
-`workflows-credit-media-unavailable-v1`, and the desktop client and the web client no longer call them.
+`workflows-credit-media-unavailable-v1`, and the desktop client, the web client and the mobile app no longer call them.
 Their codecs and registry entries stay, so that peers in the support window still decode them. The
 two paragraphs below record the released wire format.
 
