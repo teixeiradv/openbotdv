@@ -266,7 +266,7 @@ export function appIpcHandlers({
       setAppAppearancePreference: payloadHandler(parseAppAppearancePreference, (parsed) =>
         runCauseEffect(appearance.set(parsed)),
       ),
-      listInstalledFonts: handler(() => runCauseEffect(listInstalledFonts())),
+      listInstalledFonts: handler(() => runCauseEffect(listInstalledFonts)),
       getAppInterfaceSizePreference: handler(() => interfaceSize.preference),
       setAppInterfaceSizePreference: payloadHandler(parseAppInterfaceSizePreference, (parsed) =>
         runCauseEffect(interfaceSize.set(parsed)),
