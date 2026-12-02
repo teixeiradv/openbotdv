@@ -15,7 +15,7 @@ import { HOSTED_PLAN_TEXT } from "@/features/servers/model/hosted-server-plans";
 import { useServerPlush } from "@/features/servers/model/server-plush";
 import { BillingStatusChip, usePlanPrice } from "@/features/settings/components/billing-status";
 import { OfferDivider, useOfferHighlightColor } from "@/features/settings/components/offer-card";
-import { hexColor, withAlpha } from "@/features/settings/model/credit-pack-look";
+import { hexColor, withAlpha } from "@/features/settings/model/hex-color";
 import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
 import { useText } from "@/shared/lib/text";
 

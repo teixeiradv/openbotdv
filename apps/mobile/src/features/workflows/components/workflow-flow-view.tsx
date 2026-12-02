@@ -5,7 +5,6 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { Fragment, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useCSSVariable } from "uniwind";
-import { CreditBadge } from "@/features/workflows/components/workflow-credit-badge";
 import {
   FLOW_CARD_WIDTH,
   FlowAddButton,
@@ -14,6 +13,7 @@ import {
   FlowLanes,
 } from "@/features/workflows/components/workflow-flow-canvas";
 import { WorkflowKindTile } from "@/features/workflows/components/workflow-kind-tile";
+import { MediaPriceBadge } from "@/features/workflows/components/workflow-price-badge";
 import {
   RunConnector,
   RunningRing,
@@ -22,7 +22,7 @@ import {
 } from "@/features/workflows/components/workflow-run-visuals";
 import { WorkflowStepMenuLayer } from "@/features/workflows/components/workflow-step-menu-layer";
 import { pathLabel, pathTone, type WorkflowStepMenu } from "@/features/workflows/components/workflow-steps-list";
-import { type NodeCredits, useMediaCredits } from "@/features/workflows/model/use-media-credits";
+import { useMediaPrices } from "@/features/workflows/model/use-media-prices";
 import { type FlowItem, type FlowPath, workflowFlowTree } from "@/features/workflows/model/workflow-flow-tree";
 import type { GraphPlace } from "@/features/workflows/model/workflow-graph-edit";
 import { stepLabel, stepText, triggerType } from "@/features/workflows/model/workflow-steps";
@@ -44,14 +44,14 @@ export function FlowStepCard({
   press,
   problem,
   run,
-  credits,
+  price,
 }: {
   node: WorkflowNode;
   agents: readonly MobileAgent[];
   press: StepPress | undefined;
   problem: string | undefined;
   run?: { step: WorkflowStep | undefined; selected: boolean } | undefined;
-  credits?: NodeCredits | undefined;
+  price?: number | undefined;
 }) {
   const { t } = useText();
   const [control, grouped, danger, warning, accent] = useCSSVariable([
@@ -109,9 +109,9 @@ export function FlowStepCard({
           <Typography.Paragraph numberOfLines={4} style={typeScale.caption}>
             {text}
           </Typography.Paragraph>
-          {credits ? (
+          {price !== undefined ? (
             <View className="mt-1">
-              <CreditBadge credits={credits.credits} short={credits.short} />
+              <MediaPriceBadge price={price} />
             </View>
           ) : null}
           {problem ? (
@@ -208,7 +208,7 @@ export function WorkflowFlowView({
 }) {
   const { t } = useText();
   const tree = useMemo(() => workflowFlowTree(graph), [graph]);
-  const { byNode } = useMediaCredits(serverId, run ? [] : graph.nodes);
+  const { byNode } = useMediaPrices(serverId, run ? [] : graph.nodes);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const press: StepPress | undefined = run
     ? { kind: "open", open: run.onSelect, canOpen: () => true }
@@ -270,7 +270,7 @@ export function WorkflowFlowView({
           press={press}
           problem={problems?.get(item.id)}
           run={run ? { step: run.steps.get(item.id), selected: run.selectedId === item.id } : undefined}
-          credits={byNode.get(item.id)}
+          price={byNode.get(item.id)}
         />
       ) : null;
     }

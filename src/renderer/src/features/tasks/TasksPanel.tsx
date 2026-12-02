@@ -17,7 +17,6 @@ import { createAttachmentDownloads } from "../conversation/attachment-downloads"
 import { EMPTY_DRAFT } from "../conversation/composer-draft";
 import { composerDraftKey } from "../conversation/conversation-keys";
 import type { ComposerDraft } from "../conversation/conversation-types";
-import { useDesktopMediaApproval } from "../conversation/desktop-media-approval";
 import { useNearPaymentApproval } from "../conversation/near-payment-approval";
 import { createVoiceStore, VOICE_LEVEL_COUNT, type VoiceStoreDeps } from "../conversation/stores/voice-store";
 import { voiceStopNoticeText } from "../conversation/voice-status";
@@ -38,7 +37,6 @@ export function TasksPanel(props: TasksPanelProps) {
   const { agentList } = useAgents();
   const { approvals, pendingPrompts, respondToApprovalRequest } = useTurns();
   const threads = useAgentTasks();
-  const mediaApproval = useDesktopMediaApproval();
   const { card: nearPaymentCard } = useNearPaymentApproval(() => props.serverId === LOCAL_SERVER_ID);
   const tabs = useAgentThreads();
   const { selectAgent } = useNavigation();
@@ -77,7 +75,6 @@ export function TasksPanel(props: TasksPanelProps) {
       source={desktopTasksSource()}
       failureText={props.serverId === LOCAL_SERVER_ID ? undefined : remoteAgentError}
       agents={agentList()}
-      mediaApproval={mediaApproval}
       voice={createTasksVoice}
       onOpenLink={(url) => void appPort().openUrl(url)}
       onAttachmentAction={attachmentFiles.open}

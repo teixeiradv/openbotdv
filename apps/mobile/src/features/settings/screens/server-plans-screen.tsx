@@ -1,4 +1,9 @@
-import { BILLING_PLANS, type BillingCurrency, type BillingInterval } from "@openbot/contracts/billing";
+import {
+  BILLING_CURRENCIES,
+  BILLING_PLANS,
+  type BillingCurrency,
+  type BillingInterval,
+} from "@openbot/contracts/billing";
 import type { HostedServerCatalogPlan, HostedServerEntryPoint } from "@openbot/contracts/hosted-servers";
 import { Button, Skeleton, Spinner, Typography } from "heroui-native";
 import { useMemo, useState } from "react";
@@ -18,7 +23,6 @@ import {
 } from "@/features/settings/components/offer-card";
 import { SettingsContent } from "@/features/settings/components/settings-content";
 import { useBillingState } from "@/features/settings/model/billing";
-import { useCreditsState } from "@/features/settings/model/credits";
 import {
   planPrices,
   RECOMMENDED_HOSTED_PLAN,
@@ -33,15 +37,10 @@ export function ServerPlansScreen({ entryPoint }: { entryPoint: HostedServerEntr
   const { t, errorMessage } = useText();
   const offers = useStoreOffers();
   const catalog = useHostedServerCatalog();
-  const credits = useCreditsState();
   const billing = useBillingState(true);
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
   const checkout = useServerPlanCheckout(entryPoint);
-  const currency = offerCurrency(
-    offers,
-    credits.data?.currencies ?? [],
-    credits.data?.currency ?? (offers ? "usd" : "eur"),
-  );
+  const currency = offerCurrency(offers, BILLING_CURRENCIES, offers ? "usd" : "eur");
   const owned = new Set(billing.data?.servers.map((entry) => entry.plan));
   const monthly = t("mobile.server.hosted.monthly");
   const yearly = t("mobile.server.hosted.yearly");

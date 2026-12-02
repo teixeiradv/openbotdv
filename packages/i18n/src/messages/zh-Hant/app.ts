@@ -55,8 +55,6 @@ export const messages = {
   "app.rail.tasks": "討論串",
   "app.rail.workflows": "工作流",
   "app.rail.usage": "用量",
-  "app.rail.creditsAsk": "需要點數時詢問",
-  "app.rail.creditsAskSaveFailed": "無法更改點數詢問設定。",
   "app.rail.library": "檔案庫",
   "app.rail.providers": "供應商",
   "app.rail.crm": "CRM",

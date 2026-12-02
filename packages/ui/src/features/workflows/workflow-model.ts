@@ -122,7 +122,6 @@ export interface WorkflowCatalogs {
   imageModelsReady?: boolean | undefined;
   unavailableModels?: readonly WorkflowMediaUnavailableModel[] | undefined;
   mediaPrice?: ((request: WorkflowMediaPriceRequest) => Promise<WorkflowMediaPrice>) | undefined;
-  creditBalance?: number | null | undefined;
   mediaSize?: boolean | undefined;
   agentFiles?: boolean | undefined;
   answers?: boolean | undefined;

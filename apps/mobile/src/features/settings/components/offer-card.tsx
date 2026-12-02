@@ -6,7 +6,7 @@ import { type PropsWithChildren, type ReactNode, useMemo, useState } from "react
 import { type LayoutChangeEvent, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 import { GlowFrame, type GlowTiers } from "@/features/settings/components/glow-frame";
-import { withAlpha } from "@/features/settings/model/credit-pack-look";
+import { withAlpha } from "@/features/settings/model/hex-color";
 import { useText } from "@/shared/lib/text";
 import { useLiquidGlass } from "@/shared/lib/use-liquid-glass";
 

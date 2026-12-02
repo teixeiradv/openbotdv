@@ -309,7 +309,6 @@ export function ConversationThread() {
             macWindowControls={props.platform === "darwin"}
             remoteContent={remoteChatContent.enabled(props.server?.id ?? LOCAL_SERVER_ID)}
             approval={current().threads.approval}
-            media={props.mediaApproval}
             onRespondApproval={(decision) =>
               current().threads.onRespondApproval(decision, failureToast("prompt.approval.answerFailed"))
             }

@@ -9,7 +9,7 @@ import {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { withAlpha } from "@/features/settings/model/credit-pack-look";
+import { withAlpha } from "@/features/settings/model/hex-color";
 import { useReducedMotion } from "@/shared/lib/motion";
 
 const GLOW = 44;

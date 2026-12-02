@@ -126,8 +126,6 @@ export function MobileSessionProvider({ children }: PropsWithChildren) {
       queryClient.removeQueries({ queryKey: queryKeys.hostedServerPlans() });
       queryClient.removeQueries({ queryKey: queryKeys.hostedServerCatalog() });
       queryClient.removeQueries({ queryKey: queryKeys.billing() });
-      queryClient.removeQueries({ queryKey: queryKeys.credits() });
-      queryClient.removeQueries({ queryKey: queryKeys.creditActivity() });
       queryClient.removeQueries({ queryKey: queryKeys.referrals() });
       deleteComposerDrafts();
       deleteSideQuestions();
@@ -201,10 +199,6 @@ export function MobileSessionProvider({ children }: PropsWithChildren) {
         changed: (topics) => {
           if (!active) return;
           if (topics.has("profile")) void refreshProfileRef.current();
-          if (topics.has("credits")) {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.credits() });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.creditActivity() });
-          }
           if (topics.has("servers")) notifyAccountLive("servers");
         },
         liveChanged: (next) => {

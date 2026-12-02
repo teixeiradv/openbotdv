@@ -1754,28 +1754,9 @@ Higgsfield's `balance` tool, which spends no credits. It shows the number only i
 each member of a joined server who can use workflows can see it. Higgsfield's own privacy policy
 covers what Higgsfield keeps.
 
-A step with an OpenBot model uses OpenBot credits. When the computer is signed in to an OpenBot
-account, the credits of that account pay; a server pays with its own credits. The computer sends the
-prompt, the model, the size settings and the input pictures to the account service
-(`openbot.run`). The account service holds the credits, sends the same values through OpenBot's
-media gateway service, which runs on Cloudflare too, to a media generation processor, and returns the
-result file to the computer, which keeps it. A processor can keep the input pictures for up to three
-days so that it can read them. The account service and the media gateway pass the prompt, the
-pictures and the file through in transit only: they do not store or log them. The account service
-keeps only the hold record above. A failed or refused generation spends no credits. A stop does not
-cancel a generation that was sent: when the run stops or the app closes, the job continues, and the
-computer gets the file when the job ends or at its next start. While the Canvas page is open, the computer also asks the account service for the OpenBot models, their
-prices in credits and the credit balance. Each member of a joined server who can use workflows can
-see them.
-
-An agent can make an image or a video with OpenBot credits through its `generate_image` and
-`generate_video` tools, and it can ask for the OpenBot models and their prices with
-`list_media_models`. The computer that runs the agent sends the prompt, the model, the size settings
-and the input pictures that the agent names to the account service, in the same way as a workflow
-step, and the same rules apply. It pays with the credits of the signed-in account, or a server pays
-with its own credits. When the price is more than the approval limit of the server (50 credits by
-default, and owners and administrators can change it), the agent asks the user first. The result
-file stays in the chat on that computer, and each member who can read the chat can see it.
+The desktop app and the web client do not use OpenBot credits. A workflow step or an agent does not
+send prompts or pictures to the account service or the OpenBot media gateway to make an image or a
+video. A saved step with an OpenBot model shows that the model is not available.
 
 While the Canvas page is open, the computer also asks Sunra and Higgsfield for their model lists, and
 for the price of the model and the settings of an image or video step. A price request sends the

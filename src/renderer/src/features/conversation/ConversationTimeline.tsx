@@ -441,8 +441,6 @@ export function ConversationTimeline() {
       onApprove={() => approve(approval)}
       onReject={() => props.onRespondToApproval("decline")}
       onAlwaysAllow={props.onAlwaysAllowApproval}
-      media={props.mediaApproval}
-      onHold={holdAnswered(approval)}
     />
   );
   async function approve(approval: AgentApproval) {

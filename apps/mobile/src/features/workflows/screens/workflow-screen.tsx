@@ -14,7 +14,7 @@ import { AndroidBarIcon, viewMenuActions } from "@/features/workflows/components
 import { WorkflowRunRow } from "@/features/workflows/components/workflow-run-row";
 import { WorkflowRunStepRow } from "@/features/workflows/components/workflow-run-step-row";
 import { type WorkflowStepMenu, workflowStepRows } from "@/features/workflows/components/workflow-steps-list";
-import { useMediaCredits } from "@/features/workflows/model/use-media-credits";
+import { useMediaPrices } from "@/features/workflows/model/use-media-prices";
 import { useWorkflowCommands } from "@/features/workflows/model/use-workflow-commands";
 import { useWorkflowStepActions } from "@/features/workflows/model/use-workflow-step-actions";
 import { useWorkflowDetail, useWorkflowGitHubHistory, useWorkflowRuns } from "@/features/workflows/model/use-workflows";
@@ -59,7 +59,7 @@ export function WorkflowScreen() {
   const view = useWorkflowEditorView((state) => state.view);
   const setView = useWorkflowEditorView((state) => state.setView);
   const workflow = detail.data;
-  const { total } = useMediaCredits(serverId, workflow?.graph.nodes ?? NO_NODES);
+  const { total } = useMediaPrices(serverId, workflow?.graph.nodes ?? NO_NODES);
   const title = workflow?.summary.title ?? t("mobile.app.route.workflow");
   const runList = runs.data?.runs ?? [];
   const latest = runList[0];

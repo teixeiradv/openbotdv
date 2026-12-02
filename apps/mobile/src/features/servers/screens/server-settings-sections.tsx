@@ -30,7 +30,6 @@ import { useMobileSession } from "@/features/auth/context/mobile-session-context
 import { hostedServerCalls } from "@/features/servers/api/hosted-servers";
 import {
   ServerBrowsingMemoryRow,
-  ServerMediaApprovalCreditsRow,
   ServerMemoryLimitRow,
   ServerMemoryReviewRow,
   ServerPersonalityRow,
@@ -336,7 +335,6 @@ function permitsAgentSettings(checks: ServerChecks, serverId: string): boolean {
     checks.canManageSkillLearning(serverId) ||
     checks.canManageBrowsingMemory(serverId) ||
     checks.canManageRemoteChatContent(serverId) ||
-    checks.canManageMediaApprovalCredits(serverId) ||
     checks.canManageServerVoiceModel(serverId)
   );
 }
@@ -435,7 +433,6 @@ export function ServerAgentsSection({ serverId }: { serverId: string }) {
   const skillLearning = useServerFlag(serverId, "canManageSkillLearning");
   const browsingMemory = useServerFlag(serverId, "canManageBrowsingMemory");
   const remoteChatContent = useServerFlag(serverId, "canManageRemoteChatContent");
-  const mediaApprovalCredits = useServerFlag(serverId, "canManageMediaApprovalCredits");
   const voiceModel = useServerFlag(serverId, "canManageServerVoiceModel");
   return (
     <>
@@ -447,7 +444,6 @@ export function ServerAgentsSection({ serverId }: { serverId: string }) {
       {skillLearning ? <ServerSkillLearningRow serverId={serverId} /> : null}
       {browsingMemory ? <ServerBrowsingMemoryRow serverId={serverId} /> : null}
       {remoteChatContent ? <ServerRemoteChatContentRow serverId={serverId} /> : null}
-      {mediaApprovalCredits ? <ServerMediaApprovalCreditsRow serverId={serverId} /> : null}
       {voiceModel ? <ServerVoiceModelRow serverId={serverId} /> : null}
     </>
   );

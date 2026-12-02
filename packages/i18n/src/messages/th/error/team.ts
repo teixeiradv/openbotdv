@@ -141,8 +141,6 @@ export const messages = {
   "error.team.claudeUserSetupUnsupported": "การเชื่อมต่อนี้ไม่รองรับสวิตช์การตั้งค่า Claude Code",
   "error.team.claudeCompactWindowUnsupported": "การเชื่อมต่อนี้ไม่รองรับขนาดการบีบอัดของ Claude",
   "error.team.cacheExpiryCompactionUnsupported": "การเชื่อมต่อนี้ไม่รองรับการบีบอัดก่อนแคชหมดอายุ",
-  "error.team.mediaApprovalCreditsUnsupported": "การเชื่อมต่อนี้ไม่รองรับขีดจำกัดการอนุมัติเครดิต",
-  "error.team.mediaApprovalCreditsInvalid": "ป้อนจำนวนเครดิตเป็นจำนวนเต็มตั้งแต่ 0 ถึง 100,000",
   "error.team.providerEnvironmentUnsupported": "การเชื่อมต่อนี้ไม่รองรับตัวแปรของผู้ให้บริการ",
   "error.team.modelVisibilityUnsupported": "การเชื่อมต่อนี้ไม่รองรับรายการโมเดล",
   "error.team.providerDefaultUnsupported": "การเชื่อมต่อนี้ไม่รองรับผู้ให้บริการเริ่มต้น",
@@ -208,8 +206,6 @@ export const messages = {
   "error.team.backgroundProcessesUnsupported": "การเชื่อมต่อนี้ไม่รองรับโปรเซสเบื้องหลัง",
   "error.team.providerUseUnsupported": "การเชื่อมต่อนี้ไม่รองรับการเปิดและปิดผู้ให้บริการ",
   "error.team.providerUseInvalid": "ผู้ให้บริการนี้ไม่มีสวิตช์เปิด/ปิด",
-  "error.team.mediaApprovalChoiceUnsupported": "เซิร์ฟเวอร์นี้ไม่รองรับการเลือกโมเดลในการอนุมัติสื่อ อัปเดต OpenBot บนเซิร์ฟเวอร์",
-  "error.team.mediaApprovalChoiceInvalid": "ตัวเลือกการอนุมัติสื่อไม่ถูกต้อง",
   "error.team.remoteChatContentUnsupported": "การเชื่อมต่อนี้ไม่รองรับการตั้งค่าเนื้อหาระยะไกล อัปเดต OpenBot บนเซิร์ฟเวอร์",
   "error.team.remoteChatContentRequired": "การตั้งค่าเนื้อหาระยะไกลต้องเปิดหรือปิด",
 } as const satisfies PartialTranslation<typeof source>;

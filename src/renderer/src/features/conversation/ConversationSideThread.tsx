@@ -292,7 +292,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             remoteContent={remoteChatContent.enabled(view.server?.id ?? LOCAL_SERVER_ID)}
             backdropAction={backdropAction}
             approval={current().thread.approval}
-            media={view.mediaApproval}
             onRespondApproval={(decision) =>
               current().thread.onRespondApproval(decision, failureToast("prompt.approval.answerFailed"))
             }

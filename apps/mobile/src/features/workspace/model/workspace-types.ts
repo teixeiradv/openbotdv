@@ -113,8 +113,6 @@ import type {
   McpServerConfig,
   McpSignInState,
   McpTestResult,
-  MediaApprovalCreditsSetting,
-  MediaApprovalCreditsUpdate,
   MessagingOverview,
   MessagingWorkspaceInput,
   OnePasswordConnectorStatus,
@@ -198,7 +196,6 @@ import type {
   WorkflowGraph,
   WorkflowMediaModel,
   WorkflowMediaPriceRequest,
-  WorkflowMediaUnavailableModel,
   WorkflowRunDetail,
   WorkflowRunPage,
   WorkflowSaveResult,
@@ -247,7 +244,6 @@ import type { PendingApproval } from "./pending-approvals";
 
 export interface WorkflowMediaModels {
   models: readonly WorkflowMediaModel[];
-  unavailable?: readonly WorkflowMediaUnavailableModel[];
   partial: boolean;
 }
 
@@ -465,12 +461,6 @@ export interface MobileWorkspaceContextValue {
   canManageAgentMemoryLimit: (serverId: string) => boolean;
   loadAgentMemoryLimit: (serverId: string) => Promise<HostAgentMemoryLimit>;
   setAgentMemoryLimit: (limit: number, serverId: string) => Promise<HostAgentMemoryLimit>;
-  canManageMediaApprovalCredits: (serverId: string) => boolean;
-  loadMediaApprovalCredits: (serverId: string) => Promise<MediaApprovalCreditsSetting>;
-  setMediaApprovalCredits: (
-    update: MediaApprovalCreditsUpdate,
-    serverId: string,
-  ) => Promise<MediaApprovalCreditsSetting>;
   canManageMemoryReview: (serverId: string) => boolean;
   loadMemoryReview: (serverId: string) => Promise<HostMemoryReview>;
   setMemoryReview: (interval: number, serverId: string) => Promise<HostMemoryReview>;
@@ -802,7 +792,6 @@ export interface MobileWorkspaceContextValue {
   canPauseWorkflows: (serverId: string) => boolean;
   loadWorkflowMediaModels: (serverId: string) => Promise<WorkflowMediaModels>;
   loadWorkflowMediaPrice: (input: WorkflowMediaPriceRequest, serverId: string) => Promise<number | null>;
-  loadWorkflowCreditBalance: (serverId: string) => Promise<number | null>;
   loadWorkflowGitHubCatalog: (serverId: string) => Promise<WorkflowGitHubCatalog>;
   loadWorkflowGitHubOptions: (repository: string, serverId: string) => Promise<WorkflowGitHubRepositoryOptions>;
   loadWorkflowGitHubHistory: (workflowId: string, serverId: string) => Promise<WorkflowGitHubHistory>;
@@ -931,7 +920,6 @@ type ServerCheckKey =
   | "servesServerSignalHome"
   | "canReadMachineMetrics"
   | "canManageAgentMemoryLimit"
-  | "canManageMediaApprovalCredits"
   | "canManageMemoryReview"
   | "canManageSkillLearning"
   | "canManageBrowsingMemory"

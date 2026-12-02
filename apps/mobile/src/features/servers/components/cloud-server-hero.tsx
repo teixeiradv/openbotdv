@@ -13,7 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useCSSVariable } from "uniwind";
 import { useServerPlush } from "@/features/servers/model/server-plush";
-import { hexColor, withAlpha } from "@/features/settings/model/credit-pack-look";
+import { hexColor, withAlpha } from "@/features/settings/model/hex-color";
 import { ANDROID_BLUR } from "@/shared/components/glass-capsule";
 import { useReducedMotion } from "@/shared/lib/motion";
 import { isIOS } from "@/shared/lib/platform";

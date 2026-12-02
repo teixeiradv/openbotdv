@@ -30,12 +30,6 @@ export const messages = {
   "status.agent.screenCaptureScreen": "메인 화면을 캡처해서 이미지를 에이전트의 모델에 보내요.",
   "status.agent.screenCaptureChannel":
     "이미지가 {channel} 채널에 표시되고, 이 채널을 읽는 서버의 모든 멤버가 볼 수 있어요.",
-  "status.agent.creditImageApproval": "{model}(으)로 이미지를 생성합니다. 크레딧 {credits}을(를) 사용합니다.",
-  "status.agent.creditVideoApproval": "{model}(으)로 동영상을 생성합니다. 크레딧 {credits}을(를) 사용합니다.",
-  "status.agent.creditMediaChannel":
-    "결과는 {channel} 채널에 표시되며, 이 서버에서 채널을 읽는 모든 멤버가 볼 수 있습니다.",
-  "status.agent.creditsHoldBalance": "크레딧 {credits}을(를) 사용하며, 잔액은 크레딧 {balance}입니다.",
-  "status.agent.creditsHoldAgentsOff": "이 서버의 에이전트는 크레딧을 사용할 수 없습니다.",
   "status.agent.screenCapturePermissionNext": "그다음 macOS가 OpenBot의 화면 녹화를 허용할지 물어볼 수 있어요.",
   "status.agent.screenCaptureDisplay": "디스플레이 {name}을(를) 캡처해서 이미지를 에이전트의 모델에 보내요.",
   "status.agent.screenCaptureWindow": "창 {name}을(를) 캡처해서 이미지를 에이전트의 모델에 보내요.",

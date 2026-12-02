@@ -9,11 +9,8 @@ To add a provider, or to see how a provider signs in on a joined server, read
 Claude uses its native question tool instead of `ask_user`. The direct tools are `ask_user`,
 `attach_files_to_response`, `list_agents`, `send_message`, `search_memories`, `remember`,
 `forget_memory`, `react_to_user_message`, `request_api_key`, `routine_no_update`, and
-`routine_report_failure`. `generate_image` and `generate_video` are direct tools too: as a
-deferred tool behind `tool_call`, Claude did not find `generate_video` and made a video with ffmpeg.
-`list_media_models` stays behind `tool_call`. The guidance tells an agent with its own image or video tool,
-such as Codex `image_gen`, to use that tool. It uses the credits tools only when the user asks for
-OpenBot credits, or names a model that its own tool cannot make. External plugin registration stays with each provider adapter.
+`routine_report_failure`. OpenBot has no media tools of its own: the OpenBot credits tools
+(`list_media_models`, `generate_image`, `generate_video`) were removed from the desktop app. External plugin registration stays with each provider adapter.
 
 A Claude session of a channel thread also gets `channel_result` and `channel_reply` as direct tools,
 and names them in `CLAUDE_CODE_TERMINAL_MCP_TOOLS`. Their accepted call tells the agent to end the
@@ -797,8 +794,7 @@ above 0. A Zen image or video model has its price under `cost.image`, so OpenCod
 credential" or "Missing API key" (#15281, #6432). OpenCode Go has no image or video model, so the
 Go key does not help. When `hasOpenCodeMediaSignIn` finds no sign-in that can pay for these models,
 `openCodeAgentConfig` sends `experimental.image_generate` and `experimental.video_generate` as
-`false`, which removes both tools. OpenBot's own `generate_image` and `generate_video` (OpenBot
-credits) stay, and their guidance sends an agent to them when it has no media tool of its own.
+`false`, which removes both tools.
 
 A key keeps the tools only when its provider can pay for image or video models.
 `readOpenCodeMediaProviders` reads OpenCode's own catalog from `opencode.db` (kv

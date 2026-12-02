@@ -53,7 +53,7 @@ socket, a change shows in about 1 s, and the timers run once an hour as a fallba
 | --- | --- | --- | --- |
 | `servers` | host directory refresh | `retryHosts()` | server list refresh |
 | `profile` | `/v1/me` refresh | session check | profile refresh |
-| `credits` | credits event to the renderer | credits summary, and the open credits page | credit queries |
+| `credits` | ignored: the desktop app has no OpenBot credits | ignored | credit queries |
 
 When the version in a message is more than the last version plus 1, or the `state` version after a
 reconnect is different, the client reloads all topics.

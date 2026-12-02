@@ -30,12 +30,6 @@ export const messages = {
   "status.agent.screenCaptureScreen": "Przechwyć główny ekran i wyślij obraz do modelu agenta.",
   "status.agent.screenCaptureChannel":
     "Obraz pojawi się na kanale {channel} i każdy członek tego serwera, który czyta kanał, może go zobaczyć.",
-  "status.agent.creditImageApproval": "Wygeneruj obraz za pomocą {model}. Koszt w kredytach: {credits}.",
-  "status.agent.creditVideoApproval": "Wygeneruj wideo za pomocą {model}. Koszt w kredytach: {credits}.",
-  "status.agent.creditMediaChannel":
-    "Wynik pojawi się na kanale {channel} i każdy członek tego serwera, który czyta kanał, może go zobaczyć.",
-  "status.agent.creditsHoldBalance": "Zużyje to {credits} kredytów, a saldo wynosi {balance} kredytów.",
-  "status.agent.creditsHoldAgentsOff": "Agenci na tym serwerze nie mogą używać kredytów.",
   "status.agent.screenCapturePermissionNext":
     "Potem macOS może poprosić cię o zezwolenie OpenBot na nagrywanie ekranu.",
   "status.agent.screenCaptureDisplay": "Przechwyć wyświetlacz {name} i wyślij obraz do modelu agenta.",

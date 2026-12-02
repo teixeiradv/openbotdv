@@ -283,7 +283,6 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
                 onInstallServer: serverActions.addMenuInstallServer(),
                 addCreatesServer: serverActions.addCreatesServer(),
                 hiddenServers: serverActions.hiddenServers(),
-                credits: windowPage.creditsMenu(),
                 ...serverActions.callbacks,
               }
             : undefined
