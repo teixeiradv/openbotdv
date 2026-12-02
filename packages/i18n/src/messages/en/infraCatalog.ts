@@ -39,6 +39,11 @@ export const messages = defineMessages("infraCatalog", {
   "infraCatalog.team.creating": "Creating the team…",
   "infraCatalog.team.created": "The team is ready.",
   "infraCatalog.team.failed": "The team could not be created.",
+  "infraCatalog.team.partial": "{created} of {total} agents were created. Not created: {names}.",
+  "infraCatalog.team.instructionsFailed": {
+    one: "{count} agent did not get its instructions.",
+    other: "{count} agents did not get their instructions.",
+  },
   "infraCatalog.choose.title": "Let an agent choose",
   "infraCatalog.choose.description":
     "The agent gets this type, its stacks and the repositories. It selects 1 to 3 repositories, gives the reasons and can clone them.",

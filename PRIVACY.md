@@ -1619,6 +1619,33 @@ secrets) in the provider key file on that computer, and logs, exports and diagno
 The key never goes to the account service or over the Team API. fal.ai's own privacy policy covers
 what fal.ai keeps.
 
+## GitHub repositories in the infrastructure catalog
+
+The infrastructure catalog and its orchestrators tab search and read public GitHub repositories.
+When the user searches, analyzes a repository, imports its skills or agents, or clones it, the
+computer that runs OpenBot sends these requests, with `User-Agent: OpenBot`:
+
+- `api.github.com/search/repositories` with the search text, the sort order and the number of
+  results.
+- `api.github.com/repos/<owner>/<repo>` and `api.github.com/repos/<owner>/<repo>/git/trees/<ref>`
+  with the repository name and the branch or commit, to list the files of a repository.
+- `raw.githubusercontent.com` with the repository name, the branch or commit and the file path, to
+  read one text file (at most 256 KB). Only when that file is not there, OpenBot asks
+  `api.github.com/repos/<owner>/<repo>/contents/<path>` instead.
+- `codeload.github.com` with the repository name and the branch or commit, to download the
+  repository as a ZIP file. Only when that address does not have it, OpenBot asks
+  `api.github.com/repos/<owner>/<repo>/zipball/<ref>` instead.
+
+When the user connected GitHub in Server settings, the `api.github.com` requests send that GitHub
+access token in the `Authorization` header. When GitHub refuses the token, OpenBot sends the request
+again without it. The `raw.githubusercontent.com` and `codeload.github.com` requests never send a
+token. Without a connection, all requests are anonymous. OpenBot keeps search results and file
+lists in memory for about 10 minutes, and does not write them to disk. A cloned repository (at most
+200 MB, 500 MB and 20,000 files when expanded) is written into a new folder in the workspace of
+the agent that the user selects. Imported agent files become the instructions of new agents, and
+imported skills are installed in the selected agent. GitHub's own privacy policy covers what GitHub
+keeps.
+
 ## Webhook routines
 
 An administrator can give a routine a webhook trigger. The routine then gets a public URL and a

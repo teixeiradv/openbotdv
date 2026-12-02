@@ -5,6 +5,7 @@ import {
   createAgentTeam,
   createTeamAgents,
   type InfraTeamDependencies,
+  type InfraTeamResult,
 } from "./infra-catalog-team";
 import { isLeadAgent, parseAgentMarkdown, type RepoAgentFile } from "./infra-orchestrator-classify";
 
@@ -41,10 +42,7 @@ export function defaultAgentPick(files: readonly RepoAgentFile[]): string[] {
   return (leads.length > 0 ? leads : files.slice(0, DEFAULT_AGENT_PICK)).map((file) => file.path);
 }
 
-interface AgentImportResult {
-  agentIds: string[];
-  leadAgentId: string | null;
-  channelId: string | null;
+interface AgentImportResult extends InfraTeamResult {
   failed: number;
   limited: boolean;
 }
@@ -93,7 +91,16 @@ export async function importRepoAgents(
     ? [...loaded.members.filter((member) => member.lead), ...loaded.members.filter((member) => !member.lead)]
     : loaded.members;
   if (members.length === 0)
-    return { agentIds: [], leadAgentId: null, channelId: null, failed: loaded.failed, limited: loaded.limited };
+    return {
+      agentIds: [],
+      leadAgentId: null,
+      channelId: null,
+      total: 0,
+      failedNames: [],
+      instructionsFailed: 0,
+      failed: loaded.failed,
+      limited: loaded.limited,
+    };
   if (input.asTeam && members.length > 1) {
     const team = await createAgentTeam(
       { name: input.fullName.split("/")[1] ?? input.fullName, description: input.teamDescription, members },

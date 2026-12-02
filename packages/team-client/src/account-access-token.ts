@@ -20,7 +20,6 @@ const SESSION_TOKEN_PATHS = [
   "/v1/mobile-auth/devices",
   "/v1/me/billing",
   "/v1/me/license",
-  "/v1/me/credits/checkout",
   "/v1/me/email",
   "/v1/me/account",
   "/v1/near",

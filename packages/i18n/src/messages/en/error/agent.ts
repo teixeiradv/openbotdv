@@ -222,7 +222,7 @@ export const messages = defineMessages("error.agent", {
   "error.agent.terminalFailed": "The terminal could not start.",
   "error.agent.ownMediaUnavailable": "This OpenBot cannot make media with a fal.ai key.",
   "error.agent.ownMediaNoKey":
-    "No fal.ai API key is saved on this OpenBot. Nothing was spent. Tell the user to add their own fal.ai key in OpenBot Settings > Media (own key). Show that row with openbot.show_setting and setting media.own-key.",
+    "No fal.ai API key is saved on the computer that runs this agent (the host). Nothing was spent. Tell the user to add their own fal.ai key in OpenBot Settings > Media (own key) on that computer. A key saved on another computer does not apply. Show that row with openbot.show_setting and setting media.own-key.",
   "error.agent.ownMediaInvalidKey":
     "fal.ai refused the API key. Nothing was made. Tell the user to check the key in OpenBot Settings > Media (own key).",
   "error.agent.ownMediaNoBalance":

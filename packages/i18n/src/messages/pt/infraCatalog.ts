@@ -41,6 +41,11 @@ export const messages = {
   "infraCatalog.team.creating": "Criando o time…",
   "infraCatalog.team.created": "O time está pronto.",
   "infraCatalog.team.failed": "Não foi possível criar o time.",
+  "infraCatalog.team.partial": "{created} de {total} agentes criados. Não criados: {names}.",
+  "infraCatalog.team.instructionsFailed": {
+    one: "{count} agente ficou sem as instruções.",
+    other: "{count} agentes ficaram sem as instruções.",
+  },
   "infraCatalog.choose.title": "Deixar o agente escolher",
   "infraCatalog.choose.description":
     "O agente recebe este tipo, as stacks e os repositórios. Ele escolhe de 1 a 3 repositórios, explica o motivo e pode cloná-los.",

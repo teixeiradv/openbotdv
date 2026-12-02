@@ -6,7 +6,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
-import { GITHUB_API, type GitHubRepoApi, githubRepoCall, githubRepoFailure } from "./github-repo-api";
+import { GITHUB_API, type GitHubRepoApi, githubRepoCall, githubRepoFailure, readLimitedBody } from "./github-repo-api";
 
 const RAW = "https://raw.githubusercontent.com";
 
@@ -15,12 +15,11 @@ function encodedPath(path: string): string {
 }
 
 async function readText(response: Response): Promise<string> {
-  const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > GITHUB_REPO_LIMITS.fileBytes)
-    throw new Error(sourceText("error.githubRepos.fileTooLarge", { limit: GITHUB_REPO_LIMITS.fileBytes / 1024 }));
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > GITHUB_REPO_LIMITS.fileBytes)
-    throw new Error(sourceText("error.githubRepos.fileTooLarge", { limit: GITHUB_REPO_LIMITS.fileBytes / 1024 }));
+  const bytes = await readLimitedBody(
+    response,
+    GITHUB_REPO_LIMITS.fileBytes,
+    () => new Error(sourceText("error.githubRepos.fileTooLarge", { limit: GITHUB_REPO_LIMITS.fileBytes / 1024 })),
+  );
   if (bytes.includes(0)) throw new Error(sourceText("error.githubRepos.notText"));
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);

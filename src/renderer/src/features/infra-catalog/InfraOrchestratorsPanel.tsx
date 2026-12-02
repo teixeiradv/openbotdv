@@ -224,6 +224,16 @@ export function InfraOrchestratorsPanel(props: { controller: OrchestratorControl
       const notes = [
         result.failed > 0 ? t("infraCatalog.orchestrators.agents.someFailed", { count: result.failed }) : null,
         result.limited ? t("infraCatalog.orchestrators.agents.limited") : null,
+        result.failedNames.length > 0
+          ? t("infraCatalog.team.partial", {
+              created: result.agentIds.length,
+              total: result.total,
+              names: format.list(result.failedNames),
+            })
+          : null,
+        result.instructionsFailed > 0
+          ? t("infraCatalog.team.instructionsFailed", { count: result.instructionsFailed })
+          : null,
       ].filter((note) => note !== null);
       const done = t("infraCatalog.orchestrators.agents.done", { count: result.agentIds.length });
       if (notes.length > 0) actionToast.success(done, { description: notes.join(" ") });

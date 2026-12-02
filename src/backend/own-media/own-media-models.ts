@@ -4,7 +4,7 @@ export type OwnMediaKind = "image" | "video" | "audio";
 
 export type OwnMediaAudioKind = "speech" | "music";
 
-export type OwnMediaFields = {
+type OwnMediaFields = {
   readonly [field: string]: string | number | boolean | readonly string[] | OwnMediaFields;
 };
 
@@ -33,7 +33,6 @@ export interface OwnMediaModel {
   endpoint: string;
   imageEndpoint: string | null;
   maxImages: number;
-  imageRequired: boolean;
   aspects: readonly string[];
   defaultAspect: string | null;
   durations: readonly number[];
@@ -69,7 +68,6 @@ const base: Omit<
   provider: "fal",
   imageEndpoint: null,
   maxImages: 0,
-  imageRequired: false,
   durations: [],
   defaultDuration: null,
   resolutions: [],

@@ -156,7 +156,20 @@ export function InfraCatalogPage() {
         },
       });
       setTeamOpen(false);
-      actionToast.success(t("infraCatalog.team.created"));
+      const partial = team.failedNames.length > 0;
+      const title = partial
+        ? t("infraCatalog.team.partial", {
+            created: team.agentIds.length,
+            total: team.total,
+            names: format.list(team.failedNames),
+          })
+        : t("infraCatalog.team.created");
+      if (team.instructionsFailed > 0)
+        actionToast.warning(title, {
+          description: t("infraCatalog.team.instructionsFailed", { count: team.instructionsFailed }),
+        });
+      else if (partial) actionToast.warning(title);
+      else actionToast.success(title);
       const channelId = team.channelId;
       if (channelId) {
         windowPage.showAgents();

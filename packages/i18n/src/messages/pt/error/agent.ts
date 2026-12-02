@@ -220,7 +220,7 @@ export const messages = {
   "error.agent.terminalFailed": "Não foi possível iniciar o terminal.",
   "error.agent.ownMediaUnavailable": "Este OpenBot não consegue gerar mídia com uma chave da fal.ai.",
   "error.agent.ownMediaNoKey":
-    "Nenhuma chave de API da fal.ai está salva neste OpenBot. Nada foi gasto. Peça ao usuário para adicionar a própria chave da fal.ai em Configurações do OpenBot > Mídia (chave própria). Mostre essa linha com openbot.show_setting e a configuração media.own-key.",
+    "Nenhuma chave de API da fal.ai está salva no computador que executa este agente (o host). Nada foi gasto. Peça ao usuário para adicionar a própria chave da fal.ai em Configurações do OpenBot > Mídia (chave própria) nesse computador. Uma chave salva em outro computador não vale. Mostre essa linha com openbot.show_setting e a configuração media.own-key.",
   "error.agent.ownMediaInvalidKey":
     "A fal.ai recusou a chave de API. Nada foi gerado. Peça ao usuário para conferir a chave em Configurações do OpenBot > Mídia (chave própria).",
   "error.agent.ownMediaNoBalance":

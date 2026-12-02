@@ -7,7 +7,7 @@ import { serverCanAdminister } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 
 type HostPaneView = "usage" | "schedule" | "tasks" | "workflows" | "library" | "crm" | "infra";
-export type InfraPageTab = "catalog" | "orchestrators";
+type InfraPageTab = "catalog" | "orchestrators";
 
 const context = createSimpleContext({
   name: "UsageProvider",
