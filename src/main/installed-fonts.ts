@@ -1,12 +1,13 @@
 import { execFile } from "node:child_process";
 import { isAppFontFamily } from "@openbot/contracts/app-appearance";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Exit, Result, Schema } from "effect";
 
 const logger = createOpenBotLogger("installed-fonts");
 
 const LIST_TIMEOUT_MS = 10_000;
 const LIST_MAX_BUFFER = 8 * 1024 * 1024;
+const LIST_KEPT_FOR = "10 minutes";
 
 class InstalledFontsFailure extends Schema.TaggedError<InstalledFontsFailure>()("InstalledFontsFailure", {
   cause: Schema.Defect(),
@@ -100,9 +101,7 @@ const listSymbolFonts = Effect.fn("InstalledFonts.listSymbolFonts")(function* (p
   return symbolFontsCache;
 });
 
-export const listInstalledFonts = Effect.fn("InstalledFonts.list")(function* (
-  platform: NodeJS.Platform = process.platform,
-) {
+const readInstalledFonts = Effect.fn("InstalledFonts.read")(function* (platform: NodeJS.Platform = process.platform) {
   const [listed, symbolFonts] = yield* Effect.all(
     [Effect.result(runFontCommand(fontListCommand(platform))), listSymbolFonts(platform)],
     { concurrency: "unbounded" },
@@ -111,3 +110,9 @@ export const listInstalledFonts = Effect.fn("InstalledFonts.list")(function* (
   logger.warn("The list of installed fonts did not load.", toLogValue(listed.failure.cause));
   return [];
 });
+
+export const listInstalledFonts = Effect.runSync(
+  readInstalledFonts().pipe(
+    Effect.cachedWithTTL((exit) => (Exit.isSuccess(exit) && exit.value.length > 0 ? LIST_KEPT_FOR : 0)),
+  ),
+);
