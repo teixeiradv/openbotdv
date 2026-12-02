@@ -62,6 +62,7 @@ import { SettingsDynamicIslandTab } from "./SettingsDynamicIslandTab";
 import { SettingsGeneralTab } from "./SettingsGeneralTab";
 import { SettingsKeyboardTab } from "./SettingsKeyboardTab";
 import { SettingsNotificationsTab } from "./SettingsNotificationsTab";
+import { SettingsOwnMediaTab } from "./SettingsOwnMediaTab";
 import { SettingsVoiceTab } from "./SettingsVoiceTab";
 import { dynamicIslandSettingsShown, navItem, navItems, type SettingsTab, settingsTabShown } from "./settings-tabs";
 import { createSettingsVoiceStore } from "./settings-voice-store";
@@ -205,6 +206,7 @@ export function SettingsModal(props: SettingsModalProps) {
         (value === "dynamic-island" && dynamicIslandShown()) ||
         (value === "agent-dock" && agentDockShown()) ||
         value === "computer-use" ||
+        value === "own-media" ||
         value === "profile" ||
         value === "billing" ||
         value === "referral" ||
@@ -390,6 +392,10 @@ export function SettingsModal(props: SettingsModalProps) {
 
         <Tabs.Content value="computer-use" class="settings-modal-tab-panel" data-tab="computer-use">
           <ComputerUseSetup variant="settings" />
+        </Tabs.Content>
+
+        <Tabs.Content value="own-media" class="settings-modal-tab-panel" data-tab="own-media">
+          <SettingsOwnMediaTab visible={props.open && activeTab() === "own-media"} />
         </Tabs.Content>
 
         <Tabs.Content value="profile" class="settings-modal-tab-panel profile-panel" data-tab="profile">

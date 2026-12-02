@@ -114,6 +114,7 @@ import { messagingIpcHandlers } from "./ipc/messaging-handlers";
 import { nearWalletIpcHandlers } from "./ipc/near-wallet-handlers";
 import { notificationIpcHandlers } from "./ipc/notification-handlers";
 import { onePasswordConnectorIpcHandlers } from "./ipc/onepassword-connector-handlers";
+import { ownMediaIpcHandlers } from "./ipc/own-media-handlers";
 import { passwordManagersIpcHandlers } from "./ipc/password-managers-handlers";
 import { pluginIpcHandlers } from "./ipc/plugin-handlers";
 import { providerAdminIpcHandlers } from "./ipc/provider-admin-handlers";
@@ -818,6 +819,7 @@ function registerIpcHandlers({
   hostedServers,
   localServers,
   routineFeed,
+  ownMedia,
   events,
   customProviderChanges,
   customAgentChanges,
@@ -970,6 +972,7 @@ function registerIpcHandlers({
     ...referralIpcHandlers({ referral }),
     ...licenseIpcHandlers({ license }),
     ...routineFeedIpcHandlers({ routineFeed }),
+    ...ownMediaIpcHandlers({ ownMedia }),
     ...eventsIpcHandlers({ events, remoteServers }),
     ...hostedServerIpcHandlers({ hostedServers }),
     ...localServerIpcHandlers({ localServers }),

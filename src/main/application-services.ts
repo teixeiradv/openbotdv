@@ -109,6 +109,7 @@ import { telegramDriver } from "../backend/messaging/telegram/telegram-driver";
 import { whatsAppDriver } from "../backend/messaging/whatsapp/whatsapp-driver";
 import { WhatsAppRuntime } from "../backend/messaging/whatsapp/whatsapp-runtime";
 import { OpenBotDatabase } from "../backend/openbot-database";
+import { FAL_MEDIA_PROVIDER } from "../backend/own-media/fal-media";
 import { PASSWORD_MANAGER_BRANDS } from "../backend/password-vault";
 import { passwordVaultRouter } from "../backend/password-vault-router";
 import { perfTime } from "../backend/perf-probe-hooks";
@@ -395,6 +396,7 @@ import { NearWalletStore } from "./near-wallet-store";
 import { NotificationPreferenceStore } from "./notification-preference-store";
 import { OnePasswordConnectorService } from "./onepassword-connector-service";
 import { OnePasswordConnectorStore } from "./onepassword-connector-store";
+import { OWN_MEDIA_PREFERENCE_FILE, OwnMediaSettings } from "./own-media-settings";
 import { EncryptedRecordStore } from "./password-managers/encrypted-record-store";
 import { PasswordManagersService } from "./password-managers/password-managers-service";
 import { managedProtonPassCli } from "./password-managers/proton-pass-cli-installer";
@@ -811,6 +813,7 @@ export interface ApplicationServices {
   license: LicenseDesktopService;
   hostedServers: HostedServerDesktopService;
   routineFeed: RoutineFeedServer;
+  ownMedia: OwnMediaSettings;
   events: HostEventsService;
   eventsRuntime: HostEventsRuntime;
   webhookPrincipal: () => string | null;
@@ -1824,6 +1827,12 @@ export async function createApplicationServices({
   if (credentialLoadError) {
     logger.warn(`OpenBot could not read the provider key file (${credentialLoadError.name}). It was left unchanged.`);
   }
+  const ownMedia = new OwnMediaSettings({
+    path: join(app.getPath("userData"), OWN_MEDIA_PREFERENCE_FILE),
+    credentials: providerCredentials,
+    provider: FAL_MEDIA_PROVIDER,
+  });
+  await runCauseEffect(ownMedia.load());
   const providerEnvironmentSetting = providerEnvironmentControl(providerEnvironment, providerCredentials, (provider) =>
     service.providerSpawnSettingsChanged(provider).pipe(
       Effect.catch((failure) =>
@@ -2226,6 +2235,7 @@ export async function createApplicationServices({
     cacheExpiryCompaction: () => cacheExpiryCompaction.get().enabled,
     visualPreview: new ChatVisualPreviewer(),
     remoteChatContent: () => remoteChatContent.get().enabled,
+    ownMedia: ownMedia.access,
     avatarDecoder: (bytes) => !nativeImage.createFromBuffer(Buffer.from(bytes)).isEmpty(),
     setCommitCoAuthor: (enabled) => agentDefaultsSettings.update({ commitCoAuthor: enabled }),
     clearPictureBackground: (bytes) => {
@@ -4804,6 +4814,7 @@ export async function createApplicationServices({
     license,
     hostedServers,
     routineFeed,
+    ownMedia,
     events,
     eventsRuntime,
     webhookPrincipal,

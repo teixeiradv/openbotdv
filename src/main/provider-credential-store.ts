@@ -97,6 +97,10 @@ export class ProviderCredentialStore {
     });
   }
 
+  unreadable(): boolean {
+    return this.#loadError !== null;
+  }
+
   secret(name: OpenBotSecretName): string | null {
     if (!this.#loaded) throw new Error("The provider credential store is not loaded.");
     return this.#keys.get(name) ?? null;

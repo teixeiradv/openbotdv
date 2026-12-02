@@ -242,6 +242,13 @@ const SETTING_LINKS: Record<SettingLinkId, SettingLinkEntry> = {
     about: "Install new OpenBot versions without a question.",
     words: "auto update upgrade",
   },
+  "media.own-key": {
+    title: "Media (own key)",
+    place: `${APP} > Media (own key)`,
+    about:
+      "The user's own fal.ai API key, which pays for the images, videos and audio that agents make with generate_image, generate_video and generate_audio, and the switch that asks before each one.",
+    words: "fal fal.ai api key media image video audio speech music generate own key pay balance confirm ask",
+  },
   "agent.model": {
     title: "Agent model",
     place: AGENT,

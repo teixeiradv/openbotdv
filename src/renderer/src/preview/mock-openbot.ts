@@ -264,6 +264,7 @@ import { createMockLinkAccount } from "./mock-link-account";
 import { createMockMessaging } from "./mock-messaging";
 import { createMockNearWallet } from "./mock-near-wallet";
 import { createMockOnePasswordConnector } from "./mock-onepassword-connector";
+import { createMockOwnMedia } from "./mock-own-media";
 import { createMockPasswordManagers } from "./mock-password-managers";
 import { createMockProviderRuntimes, type MockProviderRuntimeOptions } from "./mock-provider-runtimes";
 import { createMockReferral } from "./mock-referral";
@@ -1795,6 +1796,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     referral: createMockReferral(),
     license: createMockLicense(),
     routineFeed: createMockRoutineFeed(),
+    ownMedia: createMockOwnMedia(),
     hostedServers: createMockHostedServers(billingPlans),
     customProviders: {
       list: async () => clone(customProviders),

@@ -18,6 +18,8 @@ export interface SettingsPort {
   onApprovalAutomation: OpenBotDesktopApi["onApprovalAutomation"];
   onOpenSettings: OpenBotDesktopApi["onOpenSettings"];
   onOpenUpdateSettings: OpenBotDesktopApi["onOpenUpdateSettings"];
+  openUrl: OpenBotDesktopApi["openUrl"];
+  ownMedia: OpenBotDesktopApi["ownMedia"];
   setAnalyticsPreference: OpenBotDesktopApi["setAnalyticsPreference"];
   setAppBehaviorPreference: OpenBotDesktopApi["setAppBehaviorPreference"];
   setExternalLinkPreference: OpenBotDesktopApi["setExternalLinkPreference"];

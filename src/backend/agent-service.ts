@@ -280,6 +280,7 @@ import {
   type McpServerOwnerHooks,
   OpenBotToolRouter,
 } from "./agent/openbot-tool-router";
+import { OwnMediaTools } from "./agent/own-media-tools";
 import { PlanContinuation } from "./agent/plan-continuation";
 import { ProfileClients } from "./agent/profile-clients";
 import {
@@ -376,6 +377,8 @@ import type { MessagePinRefused } from "./message-pins";
 import { isAnswer, MessagingThreads, toMessagingThreadFailed } from "./messaging/messaging-threads";
 import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
+import { FAL_MEDIA_PROVIDER } from "./own-media/fal-media";
+import type { OwnMediaAccess } from "./own-media/own-media-provider";
 import type { PasswordVault } from "./password-vault";
 import { canConfineProcesses } from "./process-confinement";
 import {
@@ -527,6 +530,7 @@ export interface AgentServiceOptions {
   computerUseForegroundInput?: boolean;
   computerUseMissingPermissions?: () => readonly MacPermissionId[];
   codexIdleSessions?: { releaseAfterMs: number; idleLimit: number };
+  ownMedia?: OwnMediaAccess | undefined;
 }
 
 const USER_SEND_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -2237,6 +2241,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ...(options.videoReader === undefined ? {} : { videoReader: options.videoReader }),
       ...(options.avatarDecoder === undefined ? {} : { avatarDecoder: options.avatarDecoder }),
       ...(options.fitImage === undefined ? {} : { fitImage: options.fitImage }),
+      ownMediaTools: options.ownMedia
+        ? new OwnMediaTools({
+            access: options.ownMedia,
+            provider: FAL_MEDIA_PROVIDER,
+            fitImage: options.fitImage ?? null,
+          })
+        : null,
       mcpServers: mcpServersFromGateway(
         this.#mcp,
         options.prepareMcpTest,

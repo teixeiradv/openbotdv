@@ -220,4 +220,19 @@ export const messages = defineMessages("error.agent", {
   "error.agent.screenCaptureFailed": "The screen capture failed. Try again.",
   "error.agent.terminalNoAgent": "The folder of this agent is not on this computer.",
   "error.agent.terminalFailed": "The terminal could not start.",
+  "error.agent.ownMediaUnavailable": "This OpenBot cannot make media with a fal.ai key.",
+  "error.agent.ownMediaNoKey":
+    "No fal.ai API key is saved on this OpenBot. Nothing was spent. Tell the user to add their own fal.ai key in OpenBot Settings > Media (own key). Show that row with openbot.show_setting and setting media.own-key.",
+  "error.agent.ownMediaInvalidKey":
+    "fal.ai refused the API key. Nothing was made. Tell the user to check the key in OpenBot Settings > Media (own key).",
+  "error.agent.ownMediaNoBalance":
+    "fal.ai refused the request because the account has no balance. Tell the user to add credit to their fal.ai account.",
+  "error.agent.ownMediaTimeout":
+    "fal.ai did not finish in time. OpenBot asked fal.ai to cancel the request. Try again later.",
+  "error.agent.ownMediaTooLarge": "The file from fal.ai is too large to save.",
+  "error.agent.ownMediaFailed": "fal.ai could not make the file. Try again later.",
+  "error.agent.ownMediaProviderFailed": "fal.ai could not make the file: {reason}",
+  "error.agent.ownMediaDeclined":
+    "The user did not allow this generation. Nothing was spent. Do not try again in this turn.",
+  "error.agent.ownMediaNotSaved": "fal.ai made the file, but OpenBot could not save it in the chat.",
 });

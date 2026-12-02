@@ -218,4 +218,18 @@ export const messages = {
   "error.agent.screenCaptureFailed": "A captura de tela falhou. Tente de novo.",
   "error.agent.terminalNoAgent": "A pasta deste agente não está neste computador.",
   "error.agent.terminalFailed": "Não foi possível iniciar o terminal.",
+  "error.agent.ownMediaUnavailable": "Este OpenBot não consegue gerar mídia com uma chave da fal.ai.",
+  "error.agent.ownMediaNoKey":
+    "Nenhuma chave de API da fal.ai está salva neste OpenBot. Nada foi gasto. Peça ao usuário para adicionar a própria chave da fal.ai em Configurações do OpenBot > Mídia (chave própria). Mostre essa linha com openbot.show_setting e a configuração media.own-key.",
+  "error.agent.ownMediaInvalidKey":
+    "A fal.ai recusou a chave de API. Nada foi gerado. Peça ao usuário para conferir a chave em Configurações do OpenBot > Mídia (chave própria).",
+  "error.agent.ownMediaNoBalance":
+    "A fal.ai recusou o pedido porque a conta está sem saldo. Peça ao usuário para adicionar crédito na conta da fal.ai.",
+  "error.agent.ownMediaTimeout":
+    "A fal.ai não terminou a tempo. O OpenBot pediu à fal.ai para cancelar o pedido. Tente novamente mais tarde.",
+  "error.agent.ownMediaTooLarge": "O arquivo da fal.ai é grande demais para salvar.",
+  "error.agent.ownMediaFailed": "A fal.ai não conseguiu gerar o arquivo. Tente novamente mais tarde.",
+  "error.agent.ownMediaProviderFailed": "A fal.ai não conseguiu gerar o arquivo: {reason}",
+  "error.agent.ownMediaDeclined": "O usuário não permitiu esta geração. Nada foi gasto. Não tente de novo neste turno.",
+  "error.agent.ownMediaNotSaved": "A fal.ai gerou o arquivo, mas o OpenBot não conseguiu salvá-lo no chat.",
 } as const satisfies PartialTranslation<typeof source>;

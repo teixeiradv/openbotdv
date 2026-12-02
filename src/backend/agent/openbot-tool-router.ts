@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { attachmentMimeTypeForName } from "@openbot/contracts/attachment-files";
 import {
   CHAT_BACKDROP_ITEM_TYPE,
@@ -216,6 +216,14 @@ import {
   requireRunnableChange,
   requireRunnableProvider,
 } from "./model-tools";
+import {
+  OWN_MEDIA_INPUT_LIMIT_BYTES,
+  OWN_MEDIA_INPUT_TYPES,
+  OWN_MEDIA_TOOL_NAMES,
+  type OwnMediaShown,
+  OwnMediaToolInputFailed,
+  type OwnMediaTools,
+} from "./own-media-tools";
 import {
   createAgentToolSchema,
   listModelsToolSchema,
@@ -511,6 +519,7 @@ export interface OpenBotToolRouterOptions {
   screenCapture?: ScreenCaptureHost | null | undefined;
   videoReader?: VideoReaderHost | null | undefined;
   fitImage?: ImageFitter | null | undefined;
+  ownMediaTools?: OwnMediaTools | null | undefined;
   avatarDecoder?: AvatarImageDecoder | null | undefined;
   mcpServers?: AgentMcpServers | null | undefined;
   marketplaceAppServer?: ((appId: string) => MarketplaceAppServer | null) | undefined;
@@ -569,6 +578,7 @@ export class OpenBotToolRouter {
   readonly #screenCapture: ScreenCaptureHost | null;
   readonly #videoReader: VideoReaderHost | null;
   readonly #fitImage: ImageFitter | null;
+  readonly #ownMediaTools: OwnMediaTools | null;
   readonly #avatarDecoder: AvatarImageDecoder | null;
   readonly #mcpServers: AgentMcpServers | null;
   readonly #marketplaceAppServer: (appId: string) => MarketplaceAppServer | null;
@@ -641,6 +651,7 @@ export class OpenBotToolRouter {
     this.#screenCapture = options.screenCapture ?? null;
     this.#videoReader = options.videoReader ?? null;
     this.#fitImage = options.fitImage ?? null;
+    this.#ownMediaTools = options.ownMediaTools ?? null;
     this.#avatarDecoder = options.avatarDecoder ?? null;
     this.#mcpServers = options.mcpServers ?? null;
     this.#marketplaceAppServer = options.marketplaceAppServer ?? (() => null);
@@ -1027,6 +1038,16 @@ export class OpenBotToolRouter {
             if (API_KEY_TOOLS.has(toolRequest.params.tool)) {
               const result = yield* this.#apiKeyTool(client, toolRequest, toolRequest.params);
               if (result && !toolRequest.signal?.aborted && client.running) client.respond(toolRequest.id, result);
+              return;
+            }
+            if (OWN_MEDIA_TOOL_NAMES.has(toolRequest.params.tool)) {
+              if (toolRequest.signal?.aborted) return;
+              const result = yield* this.#ownMediaTool(client, toolRequest, toolRequest.params).pipe(
+                Effect.raceFirst(requestAborted(toolRequest.signal)),
+              );
+              if (!result.success)
+                this.#rememberToolFailure(toolRequest.params.threadId, toolRequest.params.tool, result);
+              if (!toolRequest.signal?.aborted && client.running) client.respond(toolRequest.id, result);
               return;
             }
             if (isMcpServerTool(toolRequest.params.tool)) {
@@ -3028,6 +3049,134 @@ export class OpenBotToolRouter {
     if (Result.isFailure(image)) return captureFailure(image.failure);
     return yield* this.#showCapture(agent.id, threadId, params, messageId, image.success);
   });
+
+  readonly #ownMediaTool = Effect.fn("OpenBotToolRouter.ownMediaTool")(function* (
+    this: OpenBotToolRouter,
+    client: AgentClient,
+    request: AppServerRequest,
+    params: DynamicToolCallParams,
+  ) {
+    const agentId = this.#conversation.agentForThread(params.threadId);
+    const tools = this.#ownMediaTools;
+    if (!agentId || !tools) return openBotToolFailure(sourceText("error.agent.ownMediaUnavailable"));
+    const threadId = this.#conversation.publicThreadId(agentId, params.threadId);
+    const messageId = responseAttachmentMessageId(params.threadId, params.turnId, params.callId);
+    if (
+      params.tool !== "list_media_models" &&
+      this.#conversation.ensureSnapshot(agentId, threadId).messages.some(({ id }) => id === messageId)
+    )
+      return openBotToolResult({ status: "shown", messageId });
+    return yield* tools.handle({
+      tool: params.tool,
+      arguments: params.arguments,
+      readInputs: (paths) => this.#readOwnMediaInputs(agentId, paths),
+      approve: (reason) =>
+        this.#attention
+          .awaitToolApproval(
+            client,
+            request,
+            {
+              requestId: request.id,
+              agentId,
+              threadId,
+              turnId: params.turnId,
+              kind: "permissions",
+              command: null,
+              cwd: null,
+              reason,
+              grantRoot: null,
+              permissions: null,
+            },
+            { alwaysAsk: true },
+          )
+          .pipe(Effect.map((decision) => decision === "accept")),
+      show: (media: OwnMediaShown) =>
+        Effect.uninterruptible(
+          this.#addGeneratedMessage({
+            agentId,
+            threadId,
+            turnId: params.turnId,
+            messageId,
+            file: { bytes: media.bytes, name: media.name, mimeType: media.mimeType },
+            text: "",
+            itemType: media.itemType,
+            eventType: "response.attachments-added",
+            detail: () => ({ turnId: params.turnId, messageId, attachmentCount: 1 }),
+            imageGeneration: media.imageGeneration,
+            videoGeneration: media.videoGeneration,
+          }),
+        ).pipe(
+          Effect.flatMap((chatPath) =>
+            this.#saveOwnMedia(agentId, media).pipe(Effect.map((workspacePath) => workspacePath ?? chatPath)),
+          ),
+          Effect.mapError(() => new OwnMediaToolInputFailed(sourceText("error.agent.ownMediaNotSaved"))),
+        ),
+    });
+  });
+
+  #saveOwnMedia(agentId: string, media: OwnMediaShown) {
+    const workspacePath = this.#conversation.requireKnownAgent(agentId).workspacePath;
+    const folder = join(workspacePath, "media");
+    const stamp = new Date().toISOString().replace(/[:.]/gu, "-");
+    const path = join(folder, `${stamp}-${media.name}`);
+    return Effect.tryPromise({
+      try: async () => {
+        await mkdir(folder, { recursive: true });
+        await writeFile(path, media.bytes, { flag: "wx" });
+        return path;
+      },
+      catch: (error) => error,
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          logger.warn("A generated media file was not saved in the agent workspace.", { error: toLogValue(error) });
+          return null;
+        }),
+      ),
+    );
+  }
+
+  #readOwnMediaInputs(agentId: string, paths: readonly string[]) {
+    if (paths.length === 0) return Effect.succeed([]);
+    return Effect.acquireUseRelease(
+      this.#attachments.openSources(agentId, [...paths], { allowAnyReadablePath: true }),
+      (sources) =>
+        Effect.tryPromise({
+          try: () =>
+            Promise.all(
+              paths.map(async (path, index) => {
+                const source = sources[index];
+                if (!source) throw new OwnMediaToolInputFailed(`${path} was not found.`);
+                const { size } = await source.handle.stat();
+                if (size === 0) throw new OwnMediaToolInputFailed(`${path} is empty.`);
+                if (size > OWN_MEDIA_INPUT_LIMIT_BYTES)
+                  throw new OwnMediaToolInputFailed(
+                    `${path} is larger than ${OWN_MEDIA_INPUT_LIMIT_BYTES / 1024 / 1024} MB. Make a smaller copy first.`,
+                  );
+                const mimeType = attachmentMimeTypeForName(path);
+                if (!OWN_MEDIA_INPUT_TYPES.includes(mimeType))
+                  throw new OwnMediaToolInputFailed(`${path} is not a PNG, JPEG or WebP picture.`);
+                const bytes = Buffer.alloc(size);
+                const { bytesRead } = await source.handle.read(bytes, 0, size, 0);
+                return { bytes: new Uint8Array(bytes.subarray(0, bytesRead)), mimeType };
+              }),
+            ),
+          catch: (error) =>
+            error instanceof OwnMediaToolInputFailed
+              ? error
+              : new OwnMediaToolInputFailed("OpenBot could not read the input pictures."),
+        }),
+      (sources) => Effect.promise(() => Promise.allSettled(sources.map((source) => source.handle.close()))),
+    ).pipe(
+      Effect.catch((failure) =>
+        Effect.fail(
+          failure instanceof OwnMediaToolInputFailed
+            ? failure
+            : new OwnMediaToolInputFailed("OpenBot could not open the input pictures."),
+        ),
+      ),
+    );
+  }
 
   readonly #mcpServerTool = Effect.fn("OpenBotToolRouter.mcpServerTool")(function* (
     this: OpenBotToolRouter,
