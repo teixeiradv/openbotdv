@@ -3,6 +3,7 @@ export const LEFT_PANEL_COLLAPSED_STORAGE_KEY = "openbot:left-panel-collapsed";
 export const LEFT_PANEL_CLOSED_STORAGE_KEY = "openbot:left-panel-closed";
 export const SERVER_VIEW_STORAGE_KEY = "openbot:server-view";
 export const SIDEBAR_CHAT_ORDER_STORAGE_KEY = "openbot:sidebar-chat-order";
+export const SIDEBAR_AGENT_VIEW_STORAGE_KEY = "openbot:sidebar-agent-view";
 export const RAIL_PINS_STORAGE_KEY = "openbot:rail-pins";
 export const RAIL_HIDDEN_STORAGE_KEY = "openbot:rail-hidden";
 export const USAGE_PACE_STORAGE_KEY = "openbot:usage-pace-lines";

@@ -84,6 +84,8 @@ export const messages = defineMessages("sidebar", {
   "sidebar.agentMenu.markRead": "Mark read",
   "sidebar.agentMenu.markUnread": "Mark unread",
   "sidebar.agentMenu.moveToTop": "Move to top of folder",
+  "sidebar.view.showList": "Show agents as a list",
+  "sidebar.view.showCanvas": "Show agents as a flow",
   "sidebar.agentMenu.mute": "Mute agent",
   "sidebar.agentMenu.unmute": "Unmute agent",
   "sidebar.agentMenu.delete": "Delete agent",

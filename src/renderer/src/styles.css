@@ -31,6 +31,7 @@
 @import "@openbot/ui/features/sidebar/sidebar-tabs.css";
 @import "@openbot/ui/features/sidebar/sidebar-tooltips.css";
 @import "@openbot/ui/features/sidebar/sidebar-threads.css";
+@import "@openbot/ui/features/sidebar/sidebar-flow.css";
 @import "@openbot/ui/features/agent-dock/agent-dock.css";
 @import "./features/agent-dock/agent-dock.css";
 @import "./features/account/account-update-island.css";

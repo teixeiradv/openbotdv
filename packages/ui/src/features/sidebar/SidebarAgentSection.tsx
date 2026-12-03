@@ -1,6 +1,7 @@
 import { SIDEBAR_UNASSIGNED_SECTION_ID } from "@openbot/contracts/ipc";
 import { For, Match, Show, Switch } from "solid-js";
 import { useText } from "../../text";
+import { SidebarAgentFlow } from "./SidebarAgentFlow";
 import { SidebarAgentRow } from "./SidebarAgentRow";
 import { SidebarChannelRow } from "./SidebarChannelRow";
 import { SidebarSectionDraft } from "./SidebarSectionEditor";
@@ -9,6 +10,7 @@ import { useSidebarScope } from "./sidebar-scope";
 
 export function SidebarAgentSection(sectionProps: { sectionId: string; depth: number; stickyLevel: number }) {
   const {
+    canvasView,
     customSectionById,
     dragOffset,
     filteredChatsBySection,
@@ -53,18 +55,27 @@ export function SidebarAgentSection(sectionProps: { sectionId: string; depth: nu
           inert={collapsed() ? true : undefined}
         >
           <div id={`sidebar-section-body-${sectionId()}`} class="sidebar-section-body">
-            <For each={chats()}>
-              {(chat) => (
-                <Switch>
-                  <Match when={chat.kind === "agent" ? chat.agent : undefined}>
-                    {(agent) => <SidebarAgentRow agent={agent()} />}
-                  </Match>
-                  <Match when={chat.kind === "channel" ? chat.channel : undefined}>
-                    {(channel) => <SidebarChannelRow channel={channel()} />}
-                  </Match>
-                </Switch>
-              )}
-            </For>
+            <Show
+              when={canvasView()}
+              fallback={
+                <For each={chats()}>
+                  {(chat) => (
+                    <Switch>
+                      <Match when={chat.kind === "agent" ? chat.agent : undefined}>
+                        {(agent) => <SidebarAgentRow agent={agent()} />}
+                      </Match>
+                      <Match when={chat.kind === "channel" ? chat.channel : undefined}>
+                        {(channel) => <SidebarChannelRow channel={channel()} />}
+                      </Match>
+                    </Switch>
+                  )}
+                </For>
+              }
+            >
+              <Show when={chats().length > 0}>
+                <SidebarAgentFlow chats={chats()} led />
+              </Show>
+            </Show>
             <For each={children()}>
               {(childId) => (
                 <SidebarAgentSection

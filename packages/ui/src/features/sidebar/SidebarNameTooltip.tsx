@@ -12,12 +12,13 @@ export function SidebarNameTooltip(tooltipProps: {
   preview?: string | undefined;
   detail?: string | undefined;
   menuOpen?: boolean;
+  always?: boolean;
   children: JSX.Element;
 }) {
   const { props } = useSidebarScope();
   return (
     <SidebarRowTooltip
-      enabled={props.compact === true}
+      enabled={props.compact === true || tooltipProps.always === true}
       openDelay={SIDEBAR_NAME_TOOLTIP_OPEN_DELAY}
       menuOpen={tooltipProps.menuOpen}
       class="sidebar-name-tooltip"

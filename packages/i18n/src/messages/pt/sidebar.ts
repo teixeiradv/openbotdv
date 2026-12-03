@@ -88,6 +88,8 @@ export const messages = {
   "sidebar.agentMenu.markRead": "Marcar como lido",
   "sidebar.agentMenu.markUnread": "Marcar como não lido",
   "sidebar.agentMenu.moveToTop": "Fixar no topo da pasta",
+  "sidebar.view.showList": "Mostrar agentes em lista",
+  "sidebar.view.showCanvas": "Mostrar agentes em fluxo",
   "sidebar.agentMenu.mute": "Silenciar agente",
   "sidebar.agentMenu.unmute": "Reativar notificações",
   "sidebar.agentMenu.delete": "Excluir agente",

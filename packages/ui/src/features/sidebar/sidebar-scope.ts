@@ -12,6 +12,7 @@ import { createSidebarTabStore } from "./stores/tab-store";
 
 export function createSidebarScope(props: SidebarProps) {
   const layoutMutable = () => props.layoutMutable !== false;
+  const canvasView = () => props.agentView === "canvas" && !props.compact;
   const scrollFades = createScrollFades({ stuck: ".sidebar-folder > header" });
 
   const { announce, announceError, reorderAnnouncement } = createSidebarAnnouncementStore();
@@ -209,6 +210,7 @@ export function createSidebarScope(props: SidebarProps) {
     agentThreadsOpen,
     assignChatSection,
     cancelSectionEditor,
+    canvasView,
     closeDelete,
     confirmDelete,
     confirmSectionDelete,

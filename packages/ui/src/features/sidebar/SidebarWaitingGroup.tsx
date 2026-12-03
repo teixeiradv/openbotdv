@@ -2,6 +2,7 @@ import { CheckCheck, ContextMenu, EyeOff } from "@openbot/ui";
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch } from "solid-js";
 import { useText } from "../../text";
+import { SidebarAgentFlow } from "./SidebarAgentFlow";
 import { SidebarAgentRow } from "./SidebarAgentRow";
 import { SidebarChannelRow } from "./SidebarChannelRow";
 import { SidebarChatOrderSubmenu } from "./SidebarChatOrderSubmenu";
@@ -76,22 +77,30 @@ function SidebarChatGroup(props: {
       </Show>
     </h2>
   );
+  const { canvasView } = useSidebarScope();
   return (
     <Show when={props.chats.length > 0}>
       <section class={["sidebar-chat-group sidebar-waiting-group", props.class]} aria-label={props.label}>
         {props.heading ? props.heading(heading) : <header>{heading()}</header>}
-        <For each={props.chats}>
-          {(chat) => (
-            <Switch>
-              <Match when={chat.kind === "agent" ? chat.agent : undefined}>
-                {(agent) => <SidebarAgentRow agent={agent()} waiting />}
-              </Match>
-              <Match when={chat.kind === "channel" ? chat.channel : undefined}>
-                {(channel) => <SidebarChannelRow channel={channel()} waiting />}
-              </Match>
-            </Switch>
-          )}
-        </For>
+        <Show
+          when={canvasView()}
+          fallback={
+            <For each={props.chats}>
+              {(chat) => (
+                <Switch>
+                  <Match when={chat.kind === "agent" ? chat.agent : undefined}>
+                    {(agent) => <SidebarAgentRow agent={agent()} waiting />}
+                  </Match>
+                  <Match when={chat.kind === "channel" ? chat.channel : undefined}>
+                    {(channel) => <SidebarChannelRow channel={channel()} waiting />}
+                  </Match>
+                </Switch>
+              )}
+            </For>
+          }
+        >
+          <SidebarAgentFlow chats={props.chats} led={false} waiting />
+        </Show>
       </section>
     </Show>
   );

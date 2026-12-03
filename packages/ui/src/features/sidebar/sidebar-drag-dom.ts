@@ -144,7 +144,7 @@ export function createSidebarChatDragCard(source: HTMLElement): HTMLElement {
   name.className = "sidebar-pinned-name";
   name.textContent =
     source
-      .querySelector(".sidebar-pinned-name, .agent-row-title strong, .agent-row-heading > strong")
+      .querySelector(".sidebar-pinned-name, .sidebar-flow-name, .agent-row-title strong, .agent-row-heading > strong")
       ?.textContent?.trim() ?? "Chat";
   copy.append(name);
 

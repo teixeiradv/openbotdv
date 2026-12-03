@@ -168,6 +168,7 @@ const args: Parameters<typeof Sidebar>[0] = {
   onOpenMarketplace: fn(),
   onChatOrderChange: fn(),
   onTabIdsChange: fn(),
+  onAgentViewChange: fn(),
 };
 
 function InteractiveSidebar(props: Parameters<typeof Sidebar>[0]) {
@@ -178,6 +179,7 @@ function InteractiveSidebar(props: Parameters<typeof Sidebar>[0]) {
   const [hiddenAgents, setHiddenAgents] = createSignal(untrack(() => props.userHiddenAgents ?? []));
   const [chatOrder, setChatOrder] = createSignal(untrack(() => props.chatOrder));
   const [tabIds, setTabIds] = createSignal(untrack(() => props.tabIds));
+  const [agentView, setAgentView] = createSignal(untrack(() => props.agentView));
   const [activeAgentId, setActiveAgentId] = createSignal(untrack(() => props.activeAgentId));
   const [readAgentIds, setReadAgentIds] = createSignal<ReadonlySet<string>>(new Set());
   const [mutedAgentIds, setMutedAgentIds] = createSignal<ReadonlySet<string>>(new Set());
@@ -227,6 +229,11 @@ function InteractiveSidebar(props: Parameters<typeof Sidebar>[0]) {
       onChatOrderChange={(order) => {
         setChatOrder(order);
         props.onChatOrderChange?.(order);
+      }}
+      agentView={agentView()}
+      onAgentViewChange={(view) => {
+        setAgentView(view);
+        props.onAgentViewChange?.(view);
       }}
       tabIds={tabIds()}
       onTabIdsChange={(next) => {
@@ -625,6 +632,54 @@ export const TimestampLabels: Story = {
       };
     }),
   },
+};
+
+export const AgentCanvas: Story = {
+  args: {
+    agentView: "canvas",
+    agents: stressAgents.slice(0, 9),
+    layout: {
+      revision: 1,
+      sections: [{ id: demoSectionId, name: "Core team" }],
+      order: ["people", demoSectionId, "unassigned"],
+      agentAssignments: Object.fromEntries(stressAgents.slice(0, 6).map((agent) => [agent.id, demoSectionId])),
+      agentOrder: stressAgents.map((agent) => agent.id),
+    },
+    agentStates: {
+      chief: { kind: "working" },
+      "stress-agent-2": { kind: "working" },
+      "stress-agent-3": { kind: "waiting", reason: "approval", detail: null },
+      "stress-agent-5": { kind: "unread", count: 2 },
+      "stress-agent-6": { kind: "routine", phase: "failed", count: 1 },
+    },
+    agentMoods: { chief: "working", "stress-agent-2": "working" },
+    chatOrder: "manual",
+    pinnedItems: [],
+    people: [],
+    directThreads: [],
+  },
+  decorators: AgentLongLabels.decorators,
+};
+
+export const AgentCanvasMany: Story = {
+  args: {
+    agentView: "canvas",
+    agents: stressAgents,
+    layout: stressLayout,
+    channels: storyChannels,
+    agentStates: {
+      chief: { kind: "working" },
+      "stress-agent-4": { kind: "working" },
+      "stress-agent-9": { kind: "working" },
+      "stress-agent-13": { kind: "waiting", reason: "question", detail: null },
+    },
+    agentMoods: { chief: "working", "stress-agent-4": "working", "stress-agent-9": "working" },
+    chatOrder: "manual",
+    pinnedItems: [],
+    people: [],
+    directThreads: [],
+  },
+  decorators: AgentLongLabels.decorators,
 };
 
 export const AgentContextMenu: Story = {

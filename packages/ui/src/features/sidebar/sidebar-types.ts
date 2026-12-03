@@ -34,6 +34,10 @@ export const SIDEBAR_CHAT_ORDER_LABEL = {
   "unread-first": "sidebar.order.unreadFirst",
 } as const satisfies Record<SidebarChatOrder, AppTextKey>;
 
+export type SidebarAgentView = "canvas" | "list";
+
+export const SIDEBAR_AGENT_VIEWS = ["canvas", "list"] as const satisfies readonly SidebarAgentView[];
+
 export function sidebarChatOrderSortsSections(order: SidebarChatOrder | undefined): boolean {
   return order === "recent" || order === "unread-first";
 }
@@ -73,6 +77,8 @@ export interface SidebarProps {
   layoutMutable?: boolean | undefined;
   chatOrder?: SidebarChatOrder | undefined;
   onChatOrderChange?: ((order: SidebarChatOrder) => void) | undefined;
+  agentView?: SidebarAgentView | undefined;
+  onAgentViewChange?: ((view: SidebarAgentView) => void) | undefined;
   tabIds?: readonly string[] | undefined;
   onTabIdsChange?: ((tabIds: string[]) => void) | undefined;
   collapsedSectionIds: string[];

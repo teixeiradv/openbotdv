@@ -301,6 +301,8 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
         layoutMutable={activeServerSupportsCapability("sidebar-layout")}
         chatOrder={layout.sidebarChatOrder()}
         onChatOrderChange={layout.setSidebarChatOrder}
+        agentView={layout.sidebarAgentView()}
+        onAgentViewChange={layout.setSidebarAgentView}
         tabIds={sidebarTabIds()}
         onTabIdsChange={setSidebarTabIds}
         foldersSupported={activeServerSupportsCapability("sidebar-folders-v1")}

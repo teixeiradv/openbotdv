@@ -1,6 +1,11 @@
 import type { AppInfo } from "@openbot/contracts/ipc";
 import type { ServerView } from "@openbot/ui/features/servers/ServerMenu";
-import { SIDEBAR_CHAT_ORDERS, type SidebarChatOrder } from "@openbot/ui/features/sidebar/sidebar-types";
+import {
+  SIDEBAR_AGENT_VIEWS,
+  SIDEBAR_CHAT_ORDERS,
+  type SidebarAgentView,
+  type SidebarChatOrder,
+} from "@openbot/ui/features/sidebar/sidebar-types";
 import {
   PAGE_RAIL_HIDEABLE_ITEMS,
   PAGE_RAIL_PINNABLE_PAGES,
@@ -24,6 +29,7 @@ import {
   RAIL_PINS_STORAGE_KEY,
   SERVER_RAIL_WIDTH,
   SERVER_VIEW_STORAGE_KEY,
+  SIDEBAR_AGENT_VIEW_STORAGE_KEY,
   SIDEBAR_CHAT_ORDER_STORAGE_KEY,
   USAGE_PACE_STORAGE_KEY,
 } from "./layout-constants";
@@ -89,6 +95,15 @@ function readSidebarChatOrder(): SidebarChatOrder {
   }
 }
 
+function readSidebarAgentView(): SidebarAgentView {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_AGENT_VIEW_STORAGE_KEY);
+    return SIDEBAR_AGENT_VIEWS.find((view) => view === saved) ?? "canvas";
+  } catch {
+    return "canvas";
+  }
+}
+
 const Layout = createSimpleContext({
   name: "Layout",
   init: () => {
@@ -103,6 +118,7 @@ const Layout = createSimpleContext({
       window.localStorage.getItem(SERVER_VIEW_STORAGE_KEY) === "rail" ? "rail" : "menu",
     );
     const [sidebarChatOrder, setSidebarChatOrderSignal] = createSignal<SidebarChatOrder>(readSidebarChatOrder());
+    const [sidebarAgentView, setSidebarAgentViewSignal] = createSignal<SidebarAgentView>(readSidebarAgentView());
     const [railPinChoices, setRailPinChoices] = createSignal<RailPinChoices>(readRailPinChoices());
     const railPinned = createMemo(() => {
       const choices = railPinChoices();
@@ -149,6 +165,8 @@ const Layout = createSimpleContext({
       if (event.key === null || event.key === USAGE_PACE_STORAGE_KEY) setUsagePaceChoices(readUsagePaceChoices());
       if (event.key === null || event.key === SIDEBAR_CHAT_ORDER_STORAGE_KEY)
         setSidebarChatOrderSignal(readSidebarChatOrder());
+      if (event.key === null || event.key === SIDEBAR_AGENT_VIEW_STORAGE_KEY)
+        setSidebarAgentViewSignal(readSidebarAgentView());
     }
 
     onSettled(() => {
@@ -175,6 +193,13 @@ const Layout = createSimpleContext({
       setSidebarChatOrderSignal(order);
       try {
         window.localStorage.setItem(SIDEBAR_CHAT_ORDER_STORAGE_KEY, order);
+      } catch {}
+    }
+
+    function setSidebarAgentView(view: SidebarAgentView): void {
+      setSidebarAgentViewSignal(view);
+      try {
+        window.localStorage.setItem(SIDEBAR_AGENT_VIEW_STORAGE_KEY, view);
       } catch {}
     }
 
@@ -224,6 +249,8 @@ const Layout = createSimpleContext({
       serverRailVisible,
       sidebarChatOrder,
       setSidebarChatOrder,
+      sidebarAgentView,
+      setSidebarAgentView,
       railPinned,
       setRailPinned,
       railHidden,

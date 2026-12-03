@@ -3425,6 +3425,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       }
                       chatOrder={layout.sidebarChatOrder()}
                       onChatOrderChange={layout.setSidebarChatOrder}
+                      agentView={layout.sidebarAgentView()}
+                      onAgentViewChange={layout.setSidebarAgentView}
                       tabIds={workspace.preferences.sidebarTabIds()}
                       onTabIdsChange={workspace.preferences.setSidebarTabIds}
                       collapsedSectionIds={workspace.preferences.collapsedSidebarSectionIds()}

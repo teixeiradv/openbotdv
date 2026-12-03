@@ -1,4 +1,4 @@
-import { Bot, Button, DropdownMenu, FolderPlus, Hash } from "@openbot/ui";
+import { Bot, Button, DropdownMenu, FolderPlus, Hash, List, Workflow } from "@openbot/ui";
 import { Show } from "solid-js";
 import { useText } from "../../text";
 import { SidebarFilterMenu } from "./SidebarFilterMenu";
@@ -24,6 +24,24 @@ export function SidebarSearch() {
         <span class="sidebar-search-placeholder">{t("common.search")}</span>
       </Button>
       <SidebarFilterMenu />
+      <Show when={props.onAgentViewChange}>
+        {(change) => (
+          <Button
+            variant="ghost"
+            type="button"
+            class="sidebar-icon-button sidebar-view-toggle no-drag"
+            aria-label={props.agentView === "canvas" ? t("sidebar.view.showList") : t("sidebar.view.showCanvas")}
+            title={props.agentView === "canvas" ? t("sidebar.view.showList") : t("sidebar.view.showCanvas")}
+            aria-hidden={props.compact ? "true" : undefined}
+            tabindex={props.compact ? -1 : 0}
+            onClick={() => change()(props.agentView === "canvas" ? "list" : "canvas")}
+          >
+            <Show when={props.agentView === "canvas"} fallback={<Workflow aria-hidden="true" />}>
+              <List aria-hidden="true" />
+            </Show>
+          </Button>
+        )}
+      </Show>
       <Show when={props.createSupported !== false || props.onCreateChannel || layoutMutable()}>
         <DropdownMenu.Root placement="bottom-end" gutter={4}>
           <DropdownMenu.Trigger

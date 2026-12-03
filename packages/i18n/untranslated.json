@@ -6902,6 +6902,8 @@
     "tr",
     "zh"
   ],
+  "sidebar.view.showCanvas": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],
+  "sidebar.view.showList": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "ru", "th", "tr", "zh"],
   "status.agent.apiKeyScope.agent": ["de", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "tr"],
   "status.agent.apiKeyScope.label": ["de", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "tr"],
   "status.agent.apiKeyScope.vault": ["de", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "tr"],
