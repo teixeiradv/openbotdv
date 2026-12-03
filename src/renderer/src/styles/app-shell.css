@@ -2809,6 +2809,17 @@ textarea {
   white-space: nowrap;
 }
 
+.agent-row-clean .agent-role-badge,
+.agent-row-clean .agent-row-preview,
+.agent-row-clean .agent-row-time,
+.agent-row-clean .agent-row-wait-chip {
+  display: none;
+}
+
+.agent-row-clean .agent-row-heading {
+  align-items: center;
+}
+
 .sidebar:not(.sidebar-compact) .agent-row {
   width: calc(100% + var(--openbot-space-2));
   margin-inline: calc(var(--openbot-space-1) * -1);

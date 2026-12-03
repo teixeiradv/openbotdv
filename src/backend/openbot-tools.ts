@@ -423,7 +423,8 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   },
   {
     name: "assign_agent_section",
-    description: "Move an agent or channel (id as agentId) into a sidebar section. Null sectionId ungroups it.",
+    description:
+      "Move an agent or channel (id as agentId) into a sidebar section. Null sectionId ungroups it. Set position (zero-based) to place it within that section; 0 puts it first.",
     shape: assignAgentSectionToolSchema.shape,
   },
   {

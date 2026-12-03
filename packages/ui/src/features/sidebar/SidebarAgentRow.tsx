@@ -73,6 +73,7 @@ export function SidebarAgentRow(rowProps: { agent: AgentProfile; waiting?: boole
         class={[
           buttonVariants({ variant: "ghost" }),
           "agent-row",
+          "agent-row-clean",
           {
             "agent-row-active": props.activeAgentId === rowProps.agent.id,
             "sidebar-agent-row-dragging": draggedChatId() === rowProps.agent.id,
