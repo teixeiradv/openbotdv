@@ -1,4 +1,3 @@
-import type { AvatarHue } from "@openbot/contracts/ipc";
 import { type QueueSnapshot, queueHoldWorker } from "@openbot/contracts/ipc";
 import type { AgentProfile } from "@openbot/ui/data";
 
@@ -23,14 +22,6 @@ export const AGENT_HOTEL_SECTORS = [
 export type AgentHotelSector = (typeof AGENT_HOTEL_SECTORS)[number];
 
 export type AgentHotelStatus = "unavailable" | "error" | "queued" | "working" | "stopped";
-export type AgentHotelAvatarShape = "poulpe" | "fantome" | "meduse" | "hexagone" | "cercle";
-export type AgentHotelAvatarExpression = "fier" | "heureux";
-
-export interface AgentHotelAvatarPresentation {
-  shape: AgentHotelAvatarShape;
-  expression: AgentHotelAvatarExpression;
-}
-
 export interface AgentHotelRuntimeWork {
   starting: boolean;
   running: boolean;
@@ -41,6 +32,7 @@ export interface AgentsHotelInput {
   agents: readonly AgentHotelAgent[];
   rosterReady: boolean;
   runtimeReady: boolean;
+  queueSnapshotReadyByAgent: Record<string, boolean>;
   activeTurns: Record<string, string | null>;
   queues: Record<string, QueueSnapshot>;
   runtimeWork: Record<string, AgentHotelRuntimeWork | undefined>;
@@ -61,14 +53,13 @@ export interface AgentsHotelSnapshot {
 }
 
 export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSnapshot {
-  const available = input.rosterReady && input.runtimeReady;
-  if (!available) {
+  if (!input.rosterReady || !input.runtimeReady) {
     return {
       available: false,
       counts: { producing: null, queued: null, stopped: null, errors: null },
       agents: input.agents.map((agent) => ({
         agent,
-        sector: inferAgentHotelSector(`${agent.title} ${agent.name}`),
+        sector: inferAgentHotelSector(agent.title),
         status: "unavailable",
         producing: false,
         queuedCount: 0,
@@ -76,11 +67,21 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
     };
   }
 
+  const queuesAvailable = input.agents.every((agent) => input.queueSnapshotReadyByAgent[agent.id] === true);
   let producing = 0;
   let queued = 0;
   let stopped = 0;
   let errors = 0;
   const rows = input.agents.map((agent): AgentHotelRow => {
+    if (input.queueSnapshotReadyByAgent[agent.id] !== true) {
+      return {
+        agent,
+        sector: inferAgentHotelSector(agent.title),
+        status: "unavailable",
+        producing: false,
+        queuedCount: 0,
+      };
+    }
     const queue = input.queues[agent.id];
     const work = input.runtimeWork[agent.id];
     const deliveries = queue?.deliveries ?? [];
@@ -100,7 +101,7 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
 
     return {
       agent,
-      sector: inferAgentHotelSector(`${agent.title} ${agent.name}`),
+      sector: inferAgentHotelSector(agent.title),
       status,
       producing: active && !failed,
       queuedCount,
@@ -108,35 +109,79 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
   });
 
   return {
-    available: true,
-    counts: { producing, queued, stopped, errors },
+    available: queuesAvailable,
+    counts: queuesAvailable
+      ? { producing, queued, stopped, errors }
+      : { producing: null, queued: null, stopped: null, errors: null },
     agents: rows,
   };
 }
 
 export function inferAgentHotelSector(title: string): AgentHotelSector {
-  const normalized = title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase();
-  const rules: readonly [Exclude<AgentHotelSector, "unclassified">, RegExp][] = [
-    [
-      "technology",
-      /\b(tecnologia|technology|frontend|backend|mobile|devops|developer|desenvolvedor|software|programador|programming|engenheiro)\b/,
-    ],
-    ["quality", /\b(qualidade|quality|qa|test|tester|testing|auditor)\b/],
-    ["design", /\b(design|designer|ux|ui)\b/],
-    ["marketing", /\b(marketing|conteudo|content|growth|seo|social media)\b/],
-    ["sales", /\b(vendas|sales|comercial|revenue|closer)\b/],
-    ["support", /\b(suporte|support|atendimento|customer|service|success|cs)\b/],
-    ["data", /\b(dados|data|analytics|analista|analyst)\b/],
-    ["finance", /\b(financas|finance|financeiro|accounting|contabil)\b/],
-    [
-      "directoria",
-      /\b(diretoria|diretor|diretora|director|directora|ceo|cto|coo|cfo|presidente|mestre|chefe|chief|head)\b/,
-    ],
-  ];
-  return rules.find(([, pattern]) => pattern.test(normalized))?.[0] ?? "unclassified";
+  const normalized = normalize(title).replace(/\s+/g, " ").trim();
+  const exactTitles: Readonly<Record<string, AgentHotelSector>> = {
+    "diretor de tecnologia": "technology",
+    "diretora de tecnologia": "technology",
+    "director of technology": "technology",
+    "arquiteto de software": "technology",
+    "desenvolvedor frontend": "technology",
+    "desenvolvedor backend": "technology",
+    "desenvolvedor mobile": "technology",
+    "engenheiro de devops": "technology",
+    "diretor de qualidade": "quality",
+    "diretora de qualidade": "quality",
+    "corretor de prs": "quality",
+    "analista de testes": "quality",
+    "analista de seguranca": "quality",
+    "auditor de sistemas web": "quality",
+    "diretor de design": "design",
+    "designer de produto": "design",
+    "diretor de marketing": "marketing",
+    "produtor de conteudo": "marketing",
+    "analista de conteudo": "marketing",
+    "redator de copy": "marketing",
+    "diretor de vendas": "sales",
+    "estrategista de ofertas": "sales",
+    "diretor de atendimento": "support",
+    "analista de atendimento": "support",
+    "diretor de dados": "data",
+    "pesquisador de tendencias de mercado": "data",
+    "monitor de novidades de ia": "data",
+    "analista de diagnosticos": "data",
+    "diretor financeiro": "finance",
+    "analista financeiro": "finance",
+    mestre: "directoria",
+    "chefe de gabinete": "directoria",
+    "estrategista chefe": "directoria",
+    "chief of staff": "directoria",
+  };
+  const matched = exactTitles[normalized];
+  if (matched) return matched;
+  if (
+    /^(diretor|diretora|director|directora) (de|of) (tecnologia|technology|qualidade|quality|design|marketing|vendas|sales|atendimento|support|dados|data|financas|finance)$/.test(
+      normalized,
+    )
+  ) {
+    const department = normalized.split(" ").at(-1);
+    const sector: Readonly<Record<string, AgentHotelSector>> = {
+      tecnologia: "technology",
+      technology: "technology",
+      qualidade: "quality",
+      quality: "quality",
+      design: "design",
+      marketing: "marketing",
+      vendas: "sales",
+      sales: "sales",
+      atendimento: "support",
+      support: "support",
+      dados: "data",
+      data: "data",
+      financas: "finance",
+      finance: "finance",
+    };
+    return department ? (sector[department] ?? "unclassified") : "unclassified";
+  }
+  return "unclassified";
 }
 
 export function groupAgentHotelRows(rows: readonly AgentHotelRow[]) {
@@ -153,54 +198,26 @@ export function groupAgentHotelRows(rows: readonly AgentHotelRow[]) {
   }));
 }
 
-export function agentHotelAvatarPresentation(name: string, title: string): AgentHotelAvatarPresentation {
-  const normalizedName = normalize(name);
-  const normalizedTitle = normalize(title);
-  if (normalizedName === "mestre" || /\bmestre\b/.test(normalizedTitle)) return { shape: "poulpe", expression: "fier" };
-  if (normalizedName === "chefe" || /\bchefe de gabinete\b|\bchief of staff\b/.test(normalizedTitle)) {
-    return { shape: "fantome", expression: "fier" };
-  }
-  if (/\bestrategista chefe\b|\bchief strategist\b/.test(`${normalizedName} ${normalizedTitle}`)) {
-    return { shape: "meduse", expression: "fier" };
-  }
-  if (isDirector(name, title)) return { shape: "hexagone", expression: "fier" };
-  return { shape: "cercle", expression: "heureux" };
-}
-
-export function agentHotelSectorHue(sector: AgentHotelSector): AvatarHue | undefined {
-  const hues: Partial<Record<AgentHotelSector, AvatarHue>> = {
-    directoria: 0,
-    technology: 280,
-    quality: 215,
-    design: 55,
-    marketing: 320,
-    sales: 150,
-    support: 185,
-    data: 245,
-    finance: 30,
-  };
-  return hues[sector];
-}
-
 function seniority(name: string, title: string): 0 | 1 | 2 {
   const normalizedName = normalize(name);
   const normalizedTitle = normalize(title);
   if (
     normalizedName === "mestre" ||
-    normalizedName === "chefe" ||
-    /\b(ceo|cto|coo|cfo|mestre|chief of staff|chefe de gabinete|estrategista chefe)\b/.test(
-      `${normalizedName} ${normalizedTitle}`,
-    )
+    normalizedName === "chefe de gabinete" ||
+    normalizedName === "estrategista chefe" ||
+    normalizedTitle === "mestre" ||
+    normalizedTitle === "chefe de gabinete" ||
+    normalizedTitle === "estrategista chefe" ||
+    normalizedTitle === "chief of staff"
   ) {
     return 0;
   }
-  return isDirector(name, title) ? 1 : 2;
+  return isDirector(title) ? 1 : 2;
 }
 
-function isDirector(name: string, title: string): boolean {
-  return /\b(diretor|diretora|director|directora|ceo|cto|coo|cfo|presidente|vp|vice president|head)\b/.test(
-    normalize(`${name} ${title}`),
-  );
+function isDirector(title: string): boolean {
+  const normalizedTitle = normalize(title).trim();
+  return /^(diretor|diretora|director|directora) (de|of) .+$/.test(normalizedTitle);
 }
 
 function normalize(value: string): string {

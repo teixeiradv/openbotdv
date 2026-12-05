@@ -139,7 +139,6 @@ export const messages = defineMessages("agent", {
   "agent.hotel.queued": "Queued",
   "agent.hotel.error": "Needs attention",
   "agent.hotel.unclassified": "Sector not identified",
-  "agent.hotel.inferred": "Sectors are inferred from agent titles.",
   "agent.hotel.sector.directoria": "Leadership",
   "agent.hotel.sector.technology": "Technology",
   "agent.hotel.sector.quality": "Quality",

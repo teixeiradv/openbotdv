@@ -4,8 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   type AgentHotelRow,
   type AgentsHotelInput,
-  agentHotelAvatarPresentation,
-  agentHotelSectorHue,
   buildAgentsHotelSnapshot,
   groupAgentHotelRows,
   inferAgentHotelSector,
@@ -48,6 +46,7 @@ function input(overrides: Partial<AgentsHotelInput> = {}): AgentsHotelInput {
     agents: [agent("active"), agent("idle"), agent("queued"), agent("failed")],
     rosterReady: true,
     runtimeReady: true,
+    queueSnapshotReadyByAgent: { active: true, idle: true, queued: true, failed: true },
     activeTurns: { active: "turn-1" },
     queues: { queued: queue("queued", ["queued"]), failed: queue("failed", ["failed"]) },
     runtimeWork: {
@@ -114,6 +113,7 @@ describe("buildAgentsHotelSnapshot", () => {
   it("infers a sector only from clear title terms and keeps unknown titles unclassified", () => {
     expect(inferAgentHotelSector("Desenvolvedor Backend")).toBe("technology");
     expect(inferAgentHotelSector("Diretor de Vendas")).toBe("sales");
+    expect(inferAgentHotelSector("Analista")).toBe("unclassified");
     expect(inferAgentHotelSector("Agente generalista")).toBe("unclassified");
   });
 
@@ -163,13 +163,18 @@ describe("buildAgentsHotelSnapshot", () => {
     expect(groups.find((group) => group.sector === "quality")?.rows).toEqual([]);
   });
 
-  it("applies the documented team hues and role silhouettes without changing avatar seeds", () => {
-    expect(agentHotelSectorHue("technology")).toBe(280);
-    expect(agentHotelSectorHue("unclassified")).toBeUndefined();
-    expect(agentHotelAvatarPresentation("Mestre", "CEO")).toEqual({ shape: "poulpe", expression: "fier" });
-    expect(agentHotelAvatarPresentation("Chefe", "Chief of staff")).toEqual({ shape: "fantome", expression: "fier" });
-    expect(agentHotelAvatarPresentation("Estrategista-Chefe", "")).toEqual({ shape: "meduse", expression: "fier" });
-    expect(agentHotelAvatarPresentation("Executor", "")).toEqual({ shape: "cercle", expression: "heureux" });
-    expect(agent("agent").avatarSeed).toBe("agent");
+  it("preserves the saved avatar identity in grouped rows", () => {
+    const saved = { ...agent("mestre"), name: "Mestre", title: "CEO", avatarSeed: "saved-seed", avatarHue: 0 as const };
+    const result = buildAgentsHotelSnapshot(
+      input({
+        agents: [saved],
+        queueSnapshotReadyByAgent: { mestre: true },
+        activeTurns: {},
+        queues: {},
+        runtimeWork: {},
+      }),
+    );
+
+    expect(result.agents[0]?.agent).toEqual(saved);
   });
 });

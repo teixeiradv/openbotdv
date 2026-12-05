@@ -74,6 +74,7 @@ const Turns = createSimpleContext({
     const [failedModels, setFailedModels] = createSignal<AgentModelChoice[]>([]);
     const [waitedUsageLimits, setWaitedUsageLimits] = createSignal<Record<string, number | null>>({});
     const [queues, setQueues] = createSignal<Record<string, QueueSnapshot>>(seed?.queues ?? {});
+    const [queueSnapshotReadyByAgent, setQueueSnapshotReadyByAgent] = createSignal<Record<string, boolean>>({});
     const [waits, setWaits] = createSignal<Record<string, AgentWaitsSnapshot>>({});
     const [routinesByConversation, setRoutinesByConversation] = createSignal<
       Record<string, RoutineSnapshot | undefined>
@@ -89,6 +90,7 @@ const Turns = createSimpleContext({
       if (previous === undefined || serverId === previous) return;
       setRuntimeSnapshotReady(false);
       setRuntimeWorkByAgent({});
+      setQueueSnapshotReadyByAgent({});
     });
     const [pendingPrompts, setPendingPrompts] = createSignal<PendingAttentionPrompts>(
       untrack(() =>
@@ -165,13 +167,18 @@ const Turns = createSimpleContext({
     function loadQueue(agentId: string): void {
       const queueRequest = (queueSnapshotRequests.get(agentId) ?? 0) + 1;
       queueSnapshotRequests.set(agentId, queueRequest);
+      setQueueSnapshotReadyByAgent((current) => ({ ...current, [agentId]: false }));
       void turnsPort()
         .agent.listQueue(agentId)
         .then((queue) => {
           if (!scopeIsCurrent() || queueSnapshotRequests.get(agentId) !== queueRequest) return;
           setQueues((current) => ({ ...current, [agentId]: queue }));
+          setQueueSnapshotReadyByAgent((current) => ({ ...current, [agentId]: true }));
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!scopeIsCurrent() || queueSnapshotRequests.get(agentId) !== queueRequest) return;
+          setQueueSnapshotReadyByAgent((current) => ({ ...current, [agentId]: false }));
+        });
     }
 
     function loadWaits(agentId: string): void {
@@ -203,6 +210,10 @@ const Turns = createSimpleContext({
 
     function loadQueues(agentIds: string[]): void {
       const opened = untrack(activeAgentId);
+      setQueueSnapshotReadyByAgent((current) => ({
+        ...current,
+        ...Object.fromEntries(agentIds.map((agentId) => [agentId, false])),
+      }));
       if (opened && agentIds.includes(opened)) loadQueue(opened);
       const rows = agentIds.filter((agentId) => agentId !== opened);
       if (rows.length === 0) return;
@@ -213,33 +224,49 @@ const Turns = createSimpleContext({
           return [agentId, queueRequest] as const;
         }),
       );
-      void readQueues(rows).then((queues) => {
+      void readQueues(rows).then((result) => {
         if (!scopeIsCurrent()) return;
         const active = untrack(activeAgentId);
-        const loaded = queues.flatMap((queue) =>
+        const loaded = result.queues.flatMap((queue) =>
           queue.agentId !== active && queueSnapshotRequests.get(queue.agentId) === requests.get(queue.agentId)
             ? [[queue.agentId, queue] as const]
             : [],
         );
         if (loaded.length > 0) setQueues((current) => ({ ...current, ...Object.fromEntries(loaded) }));
+        const ready = new Set(result.readyAgentIds);
+        const readiness = rows.flatMap((agentId) =>
+          queueSnapshotRequests.get(agentId) === requests.get(agentId) ? [[agentId, ready.has(agentId)] as const] : [],
+        );
+        if (readiness.length > 0) {
+          setQueueSnapshotReadyByAgent((current) => ({ ...current, ...Object.fromEntries(readiness) }));
+        }
       });
     }
 
-    async function readQueues(agentIds: string[]): Promise<QueueSnapshot[]> {
+    async function readQueues(agentIds: string[]): Promise<{ queues: QueueSnapshot[]; readyAgentIds: string[] }> {
       let listed: AgentActiveQueues | null;
       try {
         listed = await turnsPort().agent.listActiveQueues(agentIds);
       } catch {
         listed = null;
       }
+      const omitted = listed?.omitted ?? agentIds;
       const each = await Promise.all(
-        (listed?.omitted ?? agentIds).map((agentId) =>
-          turnsPort()
-            .agent.listQueue(agentId)
-            .catch(() => null),
-        ),
+        omitted.map(async (agentId) => {
+          try {
+            return { agentId, queue: await turnsPort().agent.listQueue(agentId) };
+          } catch {
+            return { agentId, queue: null };
+          }
+        }),
       );
-      return [...(listed?.queues ?? []), ...each.filter((queue) => queue !== null)];
+      return {
+        queues: [...(listed?.queues ?? []), ...each.flatMap(({ queue }) => (queue ? [queue] : []))],
+        readyAgentIds: [
+          ...(listed ? agentIds.filter((agentId) => !listed.omitted.includes(agentId)) : []),
+          ...each.flatMap(({ agentId, queue }) => (queue ? [agentId] : [])),
+        ],
+      };
     }
 
     createEffect(
@@ -698,6 +725,8 @@ const Turns = createSimpleContext({
       setWaitedUsageLimits,
       queues,
       setQueues,
+      queueSnapshotReadyByAgent,
+      setQueueSnapshotReadyByAgent,
       setWaits,
       waitSnapshotRequests,
       routinesByConversation,

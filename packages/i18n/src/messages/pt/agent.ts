@@ -141,7 +141,6 @@ export const messages = {
   "agent.hotel.queued": "Na fila",
   "agent.hotel.error": "Precisa de atenção",
   "agent.hotel.unclassified": "Setor não identificado",
-  "agent.hotel.inferred": "Os setores são inferidos pelo título dos agentes.",
   "agent.hotel.sector.directoria": "Diretoria",
   "agent.hotel.sector.technology": "Tecnologia",
   "agent.hotel.sector.quality": "Qualidade",

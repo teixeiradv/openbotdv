@@ -11,8 +11,6 @@ import {
   type AGENT_HOTEL_SECTORS,
   type AgentHotelSector,
   type AgentHotelStatus,
-  agentHotelAvatarPresentation,
-  agentHotelSectorHue,
   buildAgentsHotelSnapshot,
   groupAgentHotelRows,
 } from "./agents-hotel-model";
@@ -43,7 +41,7 @@ export function AgentsHotel(props: {
   onSelectAgent: (id: string) => void;
 }) {
   const { t } = useText();
-  const { activeTurns, queues, runtimeSnapshotReady, runtimeWorkByAgent } = useTurns();
+  const { activeTurns, queues, queueSnapshotReadyByAgent, runtimeSnapshotReady, runtimeWorkByAgent } = useTurns();
   const activity = createAgentActivity();
   const [open, setOpen] = createSignal(false);
   const movingFaces = useMotionEffect("movingFaces");
@@ -52,6 +50,7 @@ export function AgentsHotel(props: {
       agents: props.agents,
       rosterReady: props.rosterReady,
       runtimeReady: runtimeSnapshotReady(),
+      queueSnapshotReadyByAgent: queueSnapshotReadyByAgent(),
       activeTurns: activity.workingTurns() ?? activeTurns(),
       queues: queues(),
       runtimeWork: runtimeWorkByAgent(),
@@ -151,8 +150,6 @@ export function AgentsHotel(props: {
                           <ul class="agents-hotel-list">
                             <For each={group.rows}>
                               {(row) => {
-                                const presentation = agentHotelAvatarPresentation(row.agent.name, row.agent.title);
-                                const sectorHue = agentHotelSectorHue(row.sector);
                                 return (
                                   <li>
                                     <Button
@@ -161,6 +158,7 @@ export function AgentsHotel(props: {
                                       type="button"
                                       class="agents-hotel-agent no-drag"
                                       data-status={row.status}
+                                      data-motion={movingFaces() ? "enabled" : "disabled"}
                                       aria-label={t("agent.hotel.agentLabel", {
                                         name: row.agent.name,
                                         sector: sectorLabel(row.sector),
@@ -178,11 +176,9 @@ export function AgentsHotel(props: {
                                     >
                                       <AgentAvatar
                                         agent={row.agent}
-                                        hue={sectorHue ?? row.agent.avatarHue}
-                                        color={sectorHue ? null : row.agent.avatarColor}
-                                        shape={presentation.shape}
-                                        expression={presentation.expression}
-                                        motion={movingFaces() ? "hover" : "idle"}
+                                        motion="idle"
+                                        disableHoverFace
+                                        disableInteractionMotion={!movingFaces()}
                                         class="agents-hotel-avatar"
                                       />
                                       <span class="agents-hotel-agent-copy">

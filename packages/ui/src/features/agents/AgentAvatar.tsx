@@ -92,6 +92,8 @@ interface AgentAvatarProps {
   transition?: PlushTransition;
   followPointer?: boolean;
   workingFaces?: boolean;
+  disableHoverFace?: boolean;
+  disableInteractionMotion?: boolean;
   activity?: AgentStepActivity | null | undefined;
   eyeScale?: number;
   class?: string;
@@ -137,6 +139,8 @@ export function AgentAvatar(props: AgentAvatarProps) {
           transition={props.transition ?? "pop"}
           followPointer={props.followPointer === true}
           workingFaces={props.workingFaces === true}
+          disableHoverFace={props.disableHoverFace === true}
+          disableInteractionMotion={props.disableInteractionMotion === true}
           activity={props.activity ?? null}
           eyeScale={props.eyeScale}
           class={className()}
@@ -174,6 +178,8 @@ function GeneratedAvatar(props: {
   transition: PlushTransition;
   followPointer: boolean;
   workingFaces: boolean;
+  disableHoverFace: boolean;
+  disableInteractionMotion: boolean;
   activity: AgentStepActivity | null;
   eyeScale?: number | undefined;
   class: string;
@@ -203,6 +209,7 @@ function GeneratedAvatar(props: {
   const hovered = () =>
     interacting() &&
     !reducedMotion() &&
+    !props.disableHoverFace &&
     props.mood === "idle" &&
     props.shape === undefined &&
     props.expression === undefined;
@@ -249,7 +256,7 @@ function GeneratedAvatar(props: {
     (props.followPointer && documentFocused() && onScreen()) ||
     (plushMood().busy && ambientMotion()) ||
     (!STATIC_MOTIONS.has(props.motion) && documentFocused()) ||
-    interacting();
+    (interacting() && !props.disableInteractionMotion && !reducedMotion());
   const frameRate = () =>
     interacting() || props.followPointer || !STATIC_MOTIONS.has(props.motion) ? AVATAR_FPS : BACKGROUND_AVATAR_FPS;
 
@@ -282,6 +289,7 @@ function GeneratedAvatar(props: {
     const group = element?.closest<HTMLElement>(`${HOVER_GROUP}, [tabindex]`);
     const interactionTarget = group?.matches(HOVER_GROUP) ? group : element;
     const startInteraction = () => {
+      if (props.disableInteractionMotion || reducedMotion()) return;
       if (!interacting()) setHoverFace((previous) => randomHoverFace(previous, restingExpression()));
       setInteracting(true);
     };

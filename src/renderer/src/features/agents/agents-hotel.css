@@ -216,6 +216,16 @@
   flex: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .agents-hotel-agent[data-motion="enabled"] .agents-hotel-avatar {
+    transition: transform var(--openbot-duration-fast) var(--openbot-ease-out);
+  }
+
+  .agents-hotel-agent[data-motion="enabled"]:hover .agents-hotel-avatar {
+    transform: translateY(-2px);
+  }
+}
+
 .agents-hotel-agent-copy {
   display: grid;
   min-width: 0;
@@ -297,6 +307,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .agents-hotel-agent,
+  .agents-hotel-avatar,
   .agents-hotel-close {
     scroll-behavior: auto;
     transition: none;
