@@ -16,6 +16,7 @@ import PinOff from "lucide-react-native/icons/pin-off";
 import Plus from "lucide-react-native/icons/plus";
 import Settings from "lucide-react-native/icons/settings";
 import Sparkles from "lucide-react-native/icons/sparkles";
+import SquareTerminal from "lucide-react-native/icons/square-terminal";
 import Store from "lucide-react-native/icons/store";
 import UsersRound from "lucide-react-native/icons/users-round";
 import Waypoints from "lucide-react-native/icons/waypoints";
@@ -736,12 +737,16 @@ function DrawerServerTools({
   const tasksRow = useMobileWorkspaceSelector((current) =>
     serverRowState(current, serverId, (checks) => checks.canUseTasks(serverId)),
   );
+  const terminalsRow = useMobileWorkspaceSelector((current) =>
+    serverRowState(current, serverId, (checks) => checks.canReadTerminals(serverId)),
+  );
   const workflowsRow = useMobileWorkspaceSelector((current) =>
     serverRowState(current, serverId, (checks) => checks.canUseWorkflows(serverId)),
   );
   const routes = useMemo(
     (): Record<DrawerToolId, Href> => ({
       tasks: { pathname: "/server-tasks", params: { serverId } },
+      terminals: { pathname: "/server-terminals", params: { serverId } },
       routines: { pathname: "/server-routines", params: { serverId } },
       workflows: { pathname: "/server-workflows", params: { serverId } },
       marketplace: { pathname: "/server-marketplace", params: { serverId } },
@@ -764,6 +769,14 @@ function DrawerServerTools({
       : tasksRow === "disabled"
         ? { icon: ListChecks, label: t("mobile.app.route.threads"), disabled: true }
         : null,
+    terminals:
+      terminalsRow === "hidden"
+        ? null
+        : {
+            icon: SquareTerminal,
+            label: t("mobile.app.route.terminals"),
+            disabled: terminalsRow === "disabled",
+          },
     routines: { icon: CalendarClock, label: t("mobile.app.route.schedule"), value: values.nextRoutine },
     workflows: workflows.supported
       ? {
