@@ -4,6 +4,7 @@ import { Button, Dialog, X } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { terminalPort } from "./terminal-port";
+import { startSequentialPolling } from "./terminal-read-poll";
 import { redactTerminalLine } from "./terminal-read-security";
 import "./terminal-read-panel.css";
 
@@ -43,10 +44,9 @@ export function TerminalReadPanel(props: { serverId: string; embedded?: boolean 
     ([serverId, embedded, isOpen]) => {
       if (!serverId || (!embedded && !isOpen)) return;
       setLoading(true);
-      void refreshList(serverId);
-      const timer = window.setInterval(() => void refreshList(serverId), 4_000);
+      const stopPolling = startSequentialPolling(() => refreshList(serverId), 4_000);
       return () => {
-        window.clearInterval(timer);
+        stopPolling();
         listRequest += 1;
       };
     },
@@ -73,11 +73,10 @@ export function TerminalReadPanel(props: { serverId: string; embedded?: boolean 
           setDetailError(errorMessage(error, t("agent.terminal.read.tailFailed")));
         }
       };
-      void refreshTail();
-      const timer = window.setInterval(() => void refreshTail(), 3_000);
+      const stopPolling = startSequentialPolling(refreshTail, 3_000);
       return () => {
         active = false;
-        window.clearInterval(timer);
+        stopPolling();
         tailRequest += 1;
       };
     },
