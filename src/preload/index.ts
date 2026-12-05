@@ -398,7 +398,13 @@ import {
   decodeTeamPresenceSnapshot,
   decodeTeamSessions,
 } from "./team-decoding";
-import { decodeTerminalExit, decodeTerminalOutput, decodeTerminalSnapshot } from "./terminal-decoding";
+import {
+  decodeTerminalExit,
+  decodeTerminalOutput,
+  decodeTerminalReadDetail,
+  decodeTerminalReadList,
+  decodeTerminalSnapshot,
+} from "./terminal-decoding";
 import { decodeVaultCodes, decodeVaultImportResult, decodeVaultSecret, decodeVaultState } from "./vault-decoding";
 import {
   decodeWorkflowDetail,
@@ -925,6 +931,8 @@ const openbotApi: OpenBotDesktopApi = {
     open: decodeTerminalSnapshot,
     write: decodeVoid,
     resize: decodeVoid,
+    list: decodeTerminalReadList,
+    tail: decodeTerminalReadDetail,
     output: dropInvalid(decodeTerminalOutput),
     exit: dropInvalid(decodeTerminalExit),
   }),

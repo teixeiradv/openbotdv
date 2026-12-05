@@ -1498,6 +1498,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
     },
     terminal: {
+      list: async () => [],
+      tail: async () => null,
       open: async ({ agentId }) => ({
         agentId,
         cwd: "~/OpenBot/Agents/preview",

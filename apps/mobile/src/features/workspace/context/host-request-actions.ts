@@ -211,6 +211,12 @@ import {
   STORAGE_USER_FILES_ROUTES,
 } from "@openbot/contracts/team-protocol/storage-user-files-v1";
 import { STORAGE_ROUTES } from "@openbot/contracts/team-protocol/storage-v1";
+import {
+  decodeTeamTerminalReadListResponse,
+  decodeTeamTerminalReadTailResponse,
+  TEAM_TERMINAL_READ_CAPABILITY,
+  TEAM_TERMINAL_READ_ROUTES,
+} from "@openbot/contracts/team-protocol/terminal-read-v1";
 import { USAGE_CREDITS_CAPABILITY } from "@openbot/contracts/team-protocol/usage-credits-v1";
 import type { TeamProtocolV1Capability } from "@openbot/contracts/team-protocol/v1";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
@@ -543,6 +549,8 @@ type HostRequestActions = Pick<
   | "setAgentDefaultChoice"
   | "loadBackgroundProcesses"
   | "stopBackgroundProcess"
+  | "listTerminals"
+  | "readTerminal"
   | "loadAgentSpeed"
   | "updateAgentSpeed"
   | "loadAgentInstructions"
@@ -1667,6 +1675,28 @@ export function createHostRequestActions({
     stopBackgroundProcess: async (id, serverId) => {
       requireCapability(capabilities, serverId, BACKGROUND_PROCESSES_CAPABILITY, "mobile.agent.host.unsupported");
       await request("POST", BACKGROUND_PROCESSES_ROUTES.stop, ignoreResponse, { id }, serverId);
+    },
+    listTerminals: async (serverId) => {
+      requireCapability(capabilities, serverId, TEAM_TERMINAL_READ_CAPABILITY, "mobile.agent.host.unsupported");
+      const response = await request(
+        "POST",
+        TEAM_TERMINAL_READ_ROUTES.list,
+        decodeTeamTerminalReadListResponse,
+        {},
+        serverId,
+      );
+      return response.terminals;
+    },
+    readTerminal: async (agentId, serverId) => {
+      requireCapability(capabilities, serverId, TEAM_TERMINAL_READ_CAPABILITY, "mobile.agent.host.unsupported");
+      const response = await request(
+        "POST",
+        TEAM_TERMINAL_READ_ROUTES.tail,
+        decodeTeamTerminalReadTailResponse,
+        { agentId },
+        serverId,
+      );
+      return response.terminal;
     },
     loadAgentSpeed: async (agentId, serverId) => {
       if (has(serverId, AGENT_SPEED_CAPABILITY))

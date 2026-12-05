@@ -10,13 +10,16 @@ import {
   type TerminalExit,
   type TerminalOpenInput,
   type TerminalOutput,
+  type TerminalReadDetail,
+  type TerminalReadSummary,
   type TerminalSize,
   type TerminalSnapshot,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger, toLogValue } from "@openbot/logging";
+import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
 import { Effect, Option, Schema } from "effect";
 import { causeHelpers } from "../backend/effect-boundary";
+import { terminalReadLines } from "./terminal-read";
 
 const logger = createOpenBotLogger("agent-terminals");
 
@@ -36,6 +39,7 @@ type NodePty = typeof import("@lydell/node-pty");
 
 export interface TerminalAgent {
   id: string;
+  name?: string;
   workspacePath: string;
 }
 
@@ -58,6 +62,7 @@ interface Shell {
   pty: IPty;
   cwd: string;
   running: boolean;
+  updatedAt: number | null;
   exited: Promise<void>;
 }
 
@@ -160,6 +165,29 @@ export class AgentTerminals {
     this.#options = options;
   }
 
+  // Read-only access. These methods never create a PTY or change its state.
+  list(): TerminalReadSummary[] {
+    return [...this.#shells].slice(0, 200).map(([agentId, shell]) => this.#readSummary(agentId, shell));
+  }
+
+  tail(agentId: string): TerminalReadDetail | null {
+    const shell = this.#shells.get(agentId);
+    if (!shell) return null;
+    const data = `${this.#outputs.get(agentId)?.data ?? ""}${this.#outputs.get(agentId)?.pending ?? ""}`;
+    return { ...this.#readSummary(agentId, shell), lines: terminalReadLines(data) };
+  }
+
+  #readSummary(agentId: string, shell: Shell): TerminalReadSummary {
+    const agent = this.#options.agents().find((candidate) => candidate.id === agentId);
+    return {
+      agentId,
+      title: redactText(agent?.name ?? agentId).slice(0, 256),
+      cwd: redactText(homeRelative(shell.cwd)),
+      running: shell.running,
+      updatedAt: shell.updatedAt,
+    };
+  }
+
   readonly open = Effect.fn("AgentTerminals.open")(function* (this: AgentTerminals, input: TerminalOpenInput) {
     const shell = this.#shells.get(input.agentId);
     if (shell?.running) {
@@ -259,7 +287,7 @@ export class AgentTerminals {
     const exited = new Promise<void>((resolve) => {
       markExited = resolve;
     });
-    const shell: Shell = { pty, cwd: agent.workspacePath, running: true, exited };
+    const shell: Shell = { pty, cwd: agent.workspacePath, running: true, updatedAt: null, exited };
     this.#shells.set(agent.id, shell);
     pty.onData((data) => {
       if (this.#shells.get(agent.id) === shell) this.#append(agent.id, data);
@@ -275,6 +303,8 @@ export class AgentTerminals {
   }
 
   #append(agentId: string, data: string): void {
+    const shell = this.#shells.get(agentId);
+    if (shell) shell.updatedAt = Date.now();
     let output = this.#outputs.get(agentId);
     if (!output) {
       output = { data: "", seq: 0, pending: "", flush: null };
