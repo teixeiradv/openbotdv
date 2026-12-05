@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { TERMINAL_INPUT_LIMIT } from "@openbot/contracts/ipc";
+import { LOCAL_SERVER_ID, TERMINAL_INPUT_LIMIT } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { terminalIpcHandlers } from "./terminal-handlers";
@@ -28,6 +28,14 @@ function register(mainRendererId: number | null = MAIN_ID) {
   const calls: unknown[][] = [];
   const { terminal } = terminalIpcHandlers({
     terminals: {
+      list: () => {
+        calls.push(["list"]);
+        return [];
+      },
+      tail: (agentId) => {
+        calls.push(["tail", agentId]);
+        return null;
+      },
       open: (input) =>
         Effect.sync(() => {
           calls.push(["open", input]);
@@ -39,6 +47,10 @@ function register(mainRendererId: number | null = MAIN_ID) {
       resize: (agentId, size) => {
         calls.push(["resize", agentId, size.cols, size.rows]);
       },
+    },
+    remoteServers: {
+      supportsCapability: vi.fn().mockReturnValue(false),
+      request: vi.fn(),
     },
     mainRendererId: () => mainRendererId,
   });
@@ -67,9 +79,28 @@ describe("terminal handlers", () => {
     expect(calls).toEqual([]);
   });
 
-  it("has no endpoint other than open, write and resize", () => {
+  it("exposes bounded read-only endpoints alongside shell control", () => {
     register();
-    expect([...registrations.keys()].sort()).toEqual(["terminal:open", "terminal:resize", "terminal:write"]);
+    expect([...registrations.keys()].sort()).toEqual([
+      "terminal:list",
+      "terminal:open",
+      "terminal:resize",
+      "terminal:tail",
+      "terminal:write",
+    ]);
+  });
+
+  it("reads without opening or changing a shell", async () => {
+    const { calls, call } = register();
+    expect(await call("list", MAIN_ID, { serverId: LOCAL_SERVER_ID, payload: null })).toEqual([]);
+    expect(await call("tail", MAIN_ID, { serverId: LOCAL_SERVER_ID, payload: "agent-1" })).toBeNull();
+    expect(calls).toEqual([["list"], ["tail", "agent-1"]]);
+  });
+
+  it("refuses a remote server without the optional read capability", async () => {
+    const { calls, call } = register();
+    await expect(call("list", MAIN_ID, { serverId: "other-server", payload: null })).rejects.toThrow(/terminal/iu);
+    expect(calls).toEqual([]);
   });
 
   it("refuses every window while the main window is closed", () => {
