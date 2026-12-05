@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { IPHONE_INSTRUCTION_V1, isIphoneInstructionV1 } from "@openbot/contracts/iphone-instruction-v1";
@@ -69,6 +70,49 @@ describe("iPhone instruction bridge", () => {
       body: "{}",
     });
     expect(forbidden.status).toBe(403);
+    const wrongHostStatus = await new Promise<number | undefined>((resolve, reject) => {
+      const request = httpRequest(
+        {
+          hostname: "127.0.0.1",
+          port,
+          path: IPHONE_INSTRUCTION_V1.claim,
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}`, host: "example.com" },
+        },
+        (response) => {
+          response.resume();
+          resolve(response.statusCode);
+        },
+      );
+      request.on("error", reject);
+      request.end("{}");
+    });
+    expect(wrongHostStatus).toBe(403);
+  });
+
+  it("rejects malformed claim and acknowledgement payloads", async () => {
+    const { token, port } = await setup();
+    expect((await request(port, IPHONE_INSTRUCTION_V1.claim, { unexpected: true }, token)).status).toBe(400);
+    expect(
+      (await request(port, IPHONE_INSTRUCTION_V1.acknowledge, { id: "unknown", status: "sent" }, token)).status,
+    ).toBe(400);
+    const invalidJson = await fetch(`http://127.0.0.1:${port}${IPHONE_INSTRUCTION_V1.claim}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: "{",
+    });
+    expect(invalidJson.status).toBe(400);
+  });
+
+  it("refuses a public or loopback bind in production", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-iphone-test-"));
+    directories.push(directory);
+    for (const bindAddress of ["8.8.8.8", "127.0.0.1", "0.0.0.0"]) {
+      const bridge = new IphoneInstructionBridge({ tokenFile: join(directory, "token.txt"), bindAddress, port: 0 });
+      bridges.push(bridge);
+      await expect(bridge.initialize()).rejects.toThrow("No private LAN IPv4 address");
+      expect(bridge.address).toBeNull();
+    }
   });
 
   it("rotation revokes the old token and clears pending instructions", async () => {
