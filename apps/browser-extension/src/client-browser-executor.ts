@@ -381,6 +381,11 @@ function targetWords(target: ClientBrowserTarget): string {
   return `(${target.x}, ${target.y})`;
 }
 
+function unreachableBrowserCommand(command: never): never {
+  void command;
+  throw new BrowserCommandError("failed", "Unsupported browser command.");
+}
+
 export async function runCommand(command: ClientBrowserCommand, context: CommandContext): Promise<ClientBrowserResult> {
   workingLabel = context.workingLabel;
   if (command.kind === "open") return openTab(command.url, context);
@@ -433,6 +438,8 @@ export async function runCommand(command: ClientBrowserCommand, context: Command
         await context.allow("site", url, "");
         await chrome.tabs.remove(id);
         return result("Closed the tab.", null);
+      default:
+        return unreachableBrowserCommand(command);
     }
   } catch (error) {
     if (!(error instanceof DialogBlocks)) throw error;
