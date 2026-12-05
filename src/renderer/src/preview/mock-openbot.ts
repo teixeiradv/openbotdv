@@ -1519,6 +1519,9 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
       onExit: () => () => undefined,
     },
+    iphoneInstructions: {
+      enqueue: async () => ({ ok: true, id: "preview-receipt", expiresAt: Date.now() + 60_000 }),
+    },
     computerUse: {
       getState: async () => computerUseState(),
       openPermissionPane: async (permission) => {

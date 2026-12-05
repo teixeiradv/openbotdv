@@ -11,7 +11,18 @@ import {
   type TestRoutineInput,
   userAssignedSkills,
 } from "@openbot/contracts/ipc";
-import { Blocks, BookMarked, CalendarClock, FileText, Folder, Gauge, Puzzle, Table2, Upload } from "@openbot/ui";
+import {
+  Blocks,
+  BookMarked,
+  CalendarClock,
+  FileText,
+  Folder,
+  Gauge,
+  Puzzle,
+  Smartphone,
+  Table2,
+  Upload,
+} from "@openbot/ui";
 import { SettingsLinkGroup, SettingsLinkRow } from "@openbot/ui/components/SettingsPanel";
 import type { AgentProfile } from "@openbot/ui/data";
 import type { BrowserProfileSelectProfile } from "@openbot/ui/features/browser/BrowserProfileSelect";
@@ -47,6 +58,7 @@ import { AgentRoutinesSettings, type DetailLeaveGuard, type RoutineSelectionRequ
 import { AgentSkillsModal, type AgentSkillsMode, type SkillDetail } from "./AgentSkillsModal";
 import { conversationPort, type SharedTableCalls } from "./conversation-port";
 import type { AgentNotificationLevelCalls, ConversationRuntime } from "./conversation-runtime";
+import { IphoneInstructionSettings } from "./IphoneInstructionSettings";
 import { type AgentMemoriesApi, agentMemoriesPort, type MemoriesPort } from "./memories-port";
 import type { EventRoutinesApi } from "./routine-webhooks-api";
 import {
@@ -159,6 +171,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
     routines: { count: 0, open: false },
     files: { open: false },
     instructions: { open: false },
+    iphoneInstructions: { open: false },
     skills: { count: 0, open: false, reopenAfterMarketplace: false },
   });
   const browserProfiles = createMemo(() => {
@@ -317,6 +330,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
         state.routines.open = false;
         state.files.open = false;
         state.instructions.open = false;
+        state.iphoneInstructions.open = false;
         state.skills.open = false;
         state.skills.reopenAfterMarketplace = false;
       });
@@ -492,7 +506,13 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
           report: { operation: "settings", source: "action", cause_code: "unknown" },
         })
       }
-      detailOpen={draft.routines.open || draft.files.open || draft.memories.open || draft.instructions.open}
+      detailOpen={
+        draft.routines.open ||
+        draft.files.open ||
+        draft.memories.open ||
+        draft.instructions.open ||
+        draft.iphoneInstructions.open
+      }
       links={
         <>
           <Show when={sessionSettings()}>
@@ -575,7 +595,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
               </Show>
             </SettingsLinkGroup>
           </Show>
-          <Show when={routinesShown() || props.onOpenUsage || props.onOpenApps || props.onPublish}>
+          <Show when={routinesShown() || props.onOpenUsage || props.onOpenApps || props.onPublish || props.localHost}>
             <SettingsLinkGroup inset title={t("agentSettings.groups.does")}>
               <Show when={routinesShown()}>
                 <SettingsLinkRow
@@ -585,6 +605,17 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                   onClick={() =>
                     setDraft((state) => {
                       state.routines.open = true;
+                    })
+                  }
+                />
+              </Show>
+              <Show when={props.localHost}>
+                <SettingsLinkRow
+                  icon={<Smartphone aria-hidden="true" />}
+                  label={t("agent.iphoneInstructions.title")}
+                  onClick={() =>
+                    setDraft((state) => {
+                      state.iphoneInstructions.open = true;
                     })
                   }
                 />
@@ -631,6 +662,19 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
             onClose={props.onClose}
           />
         )}
+      </Show>
+      <Show when={draft.iphoneInstructions.open && props.localHost}>
+        <IphoneInstructionSettings
+          agentId={props.agent.id}
+          automationAllowed={agentAutomationAllowed(props.agent, props.agentDefaults ?? DEFAULT_AGENT_DEFAULTS)}
+          enqueue={(input) => window.openbot.iphoneInstructions.enqueue(input)}
+          onBack={() =>
+            setDraft((state) => {
+              state.iphoneInstructions.open = false;
+            })
+          }
+          onClose={props.onClose}
+        />
       </Show>
       <Show when={draft.files.open && props.files}>
         {(files) => (

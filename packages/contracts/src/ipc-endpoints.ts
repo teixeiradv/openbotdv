@@ -716,6 +716,7 @@ import type {
   WorkflowVersionInput,
   WorkflowWebhookSecret,
 } from "./ipc-workflows";
+import type { EnqueueIphoneInstructionInput, IphoneInstructionQueueResult } from "./iphone-instruction-v1";
 import type {
   LicenseCheckoutRequest,
   LicensePlanRequest,
@@ -1015,6 +1016,9 @@ export const IPC_ENDPOINTS = {
     tail: scopedRequest<string, TerminalReadDetail | null>()("terminal:tail"),
     output: event<TerminalOutput>()("terminal:output"),
     exit: event<TerminalExit>()("terminal:exit"),
+  },
+  iphoneInstructions: {
+    enqueue: request<EnqueueIphoneInstructionInput, IphoneInstructionQueueResult>()("iphone-instructions:enqueue"),
   },
   skills: {
     localList: request<undefined, MarketplaceSkillDetail[]>()("skills:local-list"),
@@ -2163,6 +2167,7 @@ export const IPC_GROUP_PATHS = {
   macAutomation: "macAutomation",
   backgroundProcesses: "backgroundProcesses",
   terminal: "terminal",
+  iphoneInstructions: "iphoneInstructions",
   skills: "skills",
   customProviders: "customProviders",
   providerDetection: "providerDetection",

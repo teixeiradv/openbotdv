@@ -850,6 +850,7 @@ export interface ApplicationServices {
   dynamicIsland: DynamicIslandWindowController;
   agentDock: AgentDockWindowController;
   agentTerminals: AgentTerminals;
+  iphoneInstructions: Pick<IphoneInstructionBridge, "enqueue">;
   cuaDriver: CuaDriverRuntime;
   computerUseHighlight: ComputerUseHighlightController;
   computerUsePermissionHelp: ComputerUsePermissionHelpWindowController;
@@ -4885,6 +4886,7 @@ export async function createApplicationServices({
     dynamicIsland,
     agentDock,
     agentTerminals,
+    iphoneInstructions,
     cuaDriver,
     computerUseHighlight,
     computerUsePermissionHelp,

@@ -103,6 +103,7 @@ import { hostAdminIpcHandlers } from "./ipc/host-admin-handlers";
 import { hostedServerIpcHandlers } from "./ipc/hosted-server-handlers";
 import { hostedSiteIpcHandlers } from "./ipc/hosted-site-handlers";
 import { instanceTransferIpcHandlers } from "./ipc/instance-transfer-handlers";
+import { iphoneInstructionIpcHandlers } from "./ipc/iphone-instruction-handlers";
 import { licenseIpcHandlers } from "./ipc/license-handlers";
 import { linkAccountIpcHandlers } from "./ipc/link-account-handlers";
 import { localServerIpcHandlers } from "./ipc/local-server-handlers";
@@ -841,6 +842,7 @@ function registerIpcHandlers({
   dynamicIsland,
   agentDock,
   agentTerminals,
+  iphoneInstructions,
   cuaDriver,
   computerUsePermissionHelp,
   storageUsage,
@@ -927,6 +929,11 @@ function registerIpcHandlers({
         const window = windowHolder.current;
         return window && !window.isDestroyed() ? window.webContents.id : null;
       },
+    }),
+    ...iphoneInstructionIpcHandlers({
+      instructions: iphoneInstructions,
+      agentDefaults: () => agentDefaults.get(),
+      findAgent: (agentId) => service.listAgents().find((agent) => agent.id === agentId) ?? null,
     }),
     ...providerIpcHandlers({
       service,

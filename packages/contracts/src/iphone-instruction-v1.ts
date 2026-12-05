@@ -15,6 +15,15 @@ export type IphoneInstructionV1 =
   | { kind: "dictate_text"; prompt: string }
   | { kind: "send_message"; recipient: string; text: string; requiresConfirmation: true };
 
+export interface EnqueueIphoneInstructionInput {
+  agentId: string;
+  instruction: IphoneInstructionV1;
+}
+
+export type IphoneInstructionQueueResult =
+  | { ok: true; id: string; expiresAt: number }
+  | { ok: false; reason: "agent_not_found" | "automation_disabled" | "unavailable" };
+
 function validText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= IPHONE_INSTRUCTION_TEXT_LIMIT;
 }

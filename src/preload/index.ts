@@ -330,6 +330,7 @@ import {
   decodeDynamicIslandPresentation,
 } from "./dynamic-island-decoding";
 import { decodeHostReleaseStatusFromMain } from "./host-release-decoding";
+import { decodeIphoneInstructionQueueResult } from "./iphone-instruction-decoding";
 import { decodeMacAutomationResults } from "./mac-automation-decoding";
 import {
   decodeAddOrchestratorReply,
@@ -935,6 +936,9 @@ const openbotApi: OpenBotDesktopApi = {
     tail: decodeTerminalReadDetail,
     output: dropInvalid(decodeTerminalOutput),
     exit: dropInvalid(decodeTerminalExit),
+  }),
+  iphoneInstructions: bridgeGroup(IPC_ENDPOINTS.iphoneInstructions, {
+    enqueue: decodeIphoneInstructionQueueResult,
   }),
   providerRuntimes: bridgeGroup(IPC_ENDPOINTS.providerRuntimes, {
     getStatus: decodeProviderRuntimeSnapshot,
