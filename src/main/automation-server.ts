@@ -17,6 +17,7 @@ import {
   type RoutineRun,
   type UpdateAgentInput,
 } from "@openbot/contracts/ipc";
+import { IPHONE_INSTRUCTION_V1, isIphoneInstructionV1 } from "@openbot/contracts/iphone-instruction-v1";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { ContextResetBusyError } from "@openbot/contracts/team-protocol/context-reset-v1";
 import { sourceText } from "@openbot/i18n/source";
@@ -36,6 +37,7 @@ import { writeFileAtomically } from "../backend/atomic-json-file";
 import { AUTOMATION_HEADERS_FILE, AUTOMATION_TOKEN_FILE, AUTOMATION_URL_FILE } from "../backend/automation-command";
 import { causeHelpers, runCauseEffect } from "../backend/effect-boundary";
 import { readBodyWithin } from "./http-body";
+import type { IphoneInstructionBridge } from "./iphone-instruction-bridge";
 import { listenLoopback } from "./listen-loopback";
 import { HttpError } from "./team-api/http-error";
 import { approvalDecision, promptAnswers } from "./team-api/request-helpers";
@@ -67,6 +69,7 @@ export type UpdatedAgent = Pick<
 
 export interface AutomationServerOptions {
   root: string;
+  iphoneInstructions?: Pick<IphoneInstructionBridge, "enqueue" | "rotateToken">;
   listAgents: () => readonly Pick<
     AgentSummary,
     "id" | "name" | "allowAutomation" | "provider" | "model" | "reasoningEffort"
@@ -198,6 +201,34 @@ export class AutomationServer {
       }
       if (!this.#authorized(request.headers.authorization)) return send(response, 401, { error: "unauthorized" });
       const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      if (path === IPHONE_INSTRUCTION_V1.rotate) {
+        if (request.method !== "POST") return send(response, 405, { error: "method not allowed" });
+        const value = await readJson(request);
+        const agentId = requiredString(value, "agentId", INPUT_LIMITS.identifier);
+        this.#requireAgent(agentId);
+        if (Object.keys(value).length !== 1) return send(response, 400, { error: "invalid request" });
+        if (!this.#options.iphoneInstructions) return send(response, 503, { error: "iPhone listener unavailable" });
+        await this.#options.iphoneInstructions.rotateToken();
+        send(response, 200, { ok: true });
+        return;
+      }
+      if (path === IPHONE_INSTRUCTION_V1.enqueue) {
+        if (request.method !== "POST") return send(response, 405, { error: "method not allowed" });
+        const value = await readJson(request);
+        const agentId = requiredString(value, "agentId", INPUT_LIMITS.identifier);
+        this.#requireAgent(agentId);
+        if (!isIphoneInstructionV1(value.instruction) || Object.keys(value).length !== 2)
+          return send(response, 400, { error: "invalid instruction" });
+        if (!this.#options.iphoneInstructions) return send(response, 503, { error: "iPhone listener unavailable" });
+        try {
+          const receipt = await this.#options.iphoneInstructions.enqueue(value.instruction);
+          response.writeHead(202, { "content-type": "application/json", "cache-control": "no-store" });
+          response.end(JSON.stringify({ version: 1, ...receipt }));
+        } catch {
+          return send(response, 503, { error: "iPhone listener unavailable" });
+        }
+        return;
+      }
       if (path === "/v1/agents") {
         if (request.method !== "GET") return send(response, 405, { error: "method not allowed" });
         return send(response, 200, this.#listAgents());

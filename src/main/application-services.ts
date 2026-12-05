@@ -313,6 +313,7 @@ import { loadIngressQueueKey } from "./ingress-queue-key";
 import { InstanceTransferService } from "./instance-transfer-service";
 import { InterfaceSizeService } from "./interface-size-service";
 import { prepareToolRuntimeForTest } from "./ipc/mcp-server-handlers";
+import { IPHONE_INSTRUCTION_TOKEN_FILE, IphoneInstructionBridge } from "./iphone-instruction-bridge";
 import { LanguageService } from "./language-service";
 import { LibraryFoldersService } from "./library-folders-service";
 import { LicenseDesktopService } from "./license-service";
@@ -2509,8 +2510,17 @@ export async function createApplicationServices({
   await runCauseEffect(modelVisibility.load());
   const turnAnswer = (agentId: string, turnId: string): string | null =>
     latestTurnAnswer(store.database.readTurnAssistantMessages(agentId, turnId), turnId)?.text ?? null;
+  const iphoneInstructions = new IphoneInstructionBridge({
+    tokenFile: join(store.automationRoot, IPHONE_INSTRUCTION_TOKEN_FILE),
+    bindAddress: process.env.OPENBOT_IPHONE_LAN_ADDRESS,
+  });
+  await iphoneInstructions
+    .initialize()
+    .catch((error) => logger.warn("The iPhone instruction listener is unavailable.", error));
+  teardown.push(TEARDOWN_ORDER.automation, "the iPhone instruction listener", () => iphoneInstructions.close());
   const automation = new AutomationServer({
     root: store.automationRoot,
+    iphoneInstructions,
     listAgents: () => service.listAgents(),
     agentDefaults: () => agentDefaults.get(),
     listModels: () => service.listModels(),
