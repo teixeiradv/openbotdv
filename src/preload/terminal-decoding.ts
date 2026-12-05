@@ -1,9 +1,13 @@
 import {
   isTerminalExit,
   isTerminalOutput,
+  isTerminalReadDetail,
+  isTerminalReadSummary,
   isTerminalSnapshot,
   type TerminalExit,
   type TerminalOutput,
+  type TerminalReadDetail,
+  type TerminalReadSummary,
   type TerminalSnapshot,
 } from "@openbot/contracts/ipc";
 
@@ -21,4 +25,16 @@ export function decodeTerminalOutput(value: unknown): TerminalOutput | null {
 export function decodeTerminalExit(value: unknown): TerminalExit | null {
   if (!isTerminalExit(value)) return null;
   return { agentId: value.agentId, exitCode: value.exitCode };
+}
+
+export function decodeTerminalReadList(value: unknown): TerminalReadSummary[] {
+  if (!Array.isArray(value) || value.length > 200 || !value.every(isTerminalReadSummary))
+    throw new Error("Invalid terminal read list.");
+  return value;
+}
+
+export function decodeTerminalReadDetail(value: unknown): TerminalReadDetail | null {
+  if (value === null) return null;
+  if (!isTerminalReadDetail(value)) throw new Error("Invalid terminal read detail.");
+  return value;
 }

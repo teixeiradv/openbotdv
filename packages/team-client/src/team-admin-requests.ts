@@ -4,6 +4,7 @@ import {
   isAgentProviderRef,
 } from "@openbot/contracts/agent-providers";
 import { parseHostedSiteList } from "@openbot/contracts/hosted-sites";
+import type { TerminalReadDetail, TerminalReadSummary } from "@openbot/contracts/ipc";
 import {
   type AccountUsage,
   type AddAgentFolderInput,
@@ -429,6 +430,11 @@ import { SKILL_LEARNING_ROUTES } from "@openbot/contracts/team-protocol/skill-le
 import { SKILLS_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/skills-admin-v1";
 import { STORAGE_CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/storage-channel-v1";
 import { STORAGE_ROUTES } from "@openbot/contracts/team-protocol/storage-v1";
+import {
+  decodeTeamTerminalReadListResponse,
+  decodeTeamTerminalReadTailResponse,
+  TEAM_TERMINAL_READ_ROUTES,
+} from "@openbot/contracts/team-protocol/terminal-read-v1";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import { VAULT_IMPORT_ROUTES } from "@openbot/contracts/team-protocol/vault-import-v1";
 import { VAULT_ROUTES } from "@openbot/contracts/team-protocol/vault-v1";
@@ -1430,6 +1436,27 @@ export function stopHostBackgroundProcess(
   id: string,
 ): Effect.Effect<void, TeamAdminRequestError> {
   return adminCall(() => request("POST", BACKGROUND_PROCESSES_ROUTES.stop, ignoreResponse, { id }));
+}
+
+export function listHostTerminals(
+  request: TeamApiRequest,
+): Effect.Effect<TerminalReadSummary[], TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", TEAM_TERMINAL_READ_ROUTES.list, decodeTeamTerminalReadListResponse, {}).then(
+      (response) => response.terminals,
+    ),
+  );
+}
+
+export function readHostTerminal(
+  request: TeamApiRequest,
+  agentId: string,
+): Effect.Effect<TerminalReadDetail | null, TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", TEAM_TERMINAL_READ_ROUTES.tail, decodeTeamTerminalReadTailResponse, { agentId }).then(
+      (response) => response.terminal,
+    ),
+  );
 }
 
 function decodeHostedSiteList(value: unknown): HostedSiteList {

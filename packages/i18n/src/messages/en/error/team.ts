@@ -218,6 +218,7 @@ export const messages = defineMessages("error.team", {
   "error.team.queuedMessageThreadUnsupported":
     "Running a queued message as a new thread is not supported by this connection.",
   "error.team.backgroundProcessesUnsupported": "Background processes are not supported by this connection.",
+  "error.team.terminalReadUnsupported": "Terminal reads are not supported by this connection.",
   "error.team.providerUseUnsupported": "Turning providers on and off is not supported by this connection.",
   "error.team.providerUseInvalid": "This provider does not have an on/off switch.",
   "error.team.mediaApprovalChoiceUnsupported":
