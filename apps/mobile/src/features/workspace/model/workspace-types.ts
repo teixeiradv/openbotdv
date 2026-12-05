@@ -168,6 +168,8 @@ import type {
   StartWhatsAppLinkInput,
   StorageDisk,
   StorageUsage,
+  TerminalReadDetail,
+  TerminalReadSummary,
   UninstallSkillInput,
   UpdateAgentAdminSettingsInput,
   UpdateAgentBackupModelsInput,
@@ -715,6 +717,9 @@ export interface MobileWorkspaceContextValue {
   canManageBackgroundProcesses: (serverId: string) => boolean;
   loadBackgroundProcesses: (serverId: string) => Promise<BackgroundProcess[] | null>;
   stopBackgroundProcess: (id: string, serverId: string) => Promise<void>;
+  canReadTerminals: (serverId: string) => boolean;
+  listTerminals: (serverId: string) => Promise<TerminalReadSummary[]>;
+  readTerminal: (agentId: string, serverId: string) => Promise<TerminalReadDetail | null>;
   loadAgentSpeed: (agentId: string, serverId: string) => Promise<AgentSpeedSettings | null>;
   updateAgentSpeed: (input: UpdateAgentSpeedInput, serverId: string) => Promise<AgentSpeedSettings>;
   canManageAgentInstructions: (serverId: string) => boolean;
@@ -988,6 +993,7 @@ type ServerCheckKey =
   | "canManageAgentBuiltinMemory"
   | "canManageAgentDefaults"
   | "canManageBackgroundProcesses"
+  | "canReadTerminals"
   | "canManageAgentInstructions"
   | "canPublishAgent"
   | "canManageProviderAccounts";
