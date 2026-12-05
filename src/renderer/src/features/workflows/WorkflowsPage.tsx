@@ -9,6 +9,7 @@ import { useSetup } from "../onboarding/onboarding-context";
 import { serverRoleCanAdminister, serverSupportsCapability } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
 import { usePresence } from "../team/team-context";
+import { TerminalReadPanel } from "../terminal/TerminalReadPanel";
 import { useUsage } from "../usage/usage-context";
 import { WorkflowsCanvas } from "./WorkflowsCanvas";
 import { workflowAgentProgress } from "./workflow-agent-progress";
@@ -77,19 +78,24 @@ function DesktopWorkflowsCanvas(props: {
     taken: usage.takeWorkflowRequest,
   };
   return (
-    <WorkflowsCanvas
-      host={props.host}
-      serverId={props.serverId}
-      admin={props.admin}
-      agents={agentList()}
-      models={modelOptions()}
-      status={agentStatus()}
-      self={signedInAccount()?.name ?? undefined}
-      preference={serverSetupChoice() ?? setupState()}
-      request={request}
-      agentProgress={(agentId) => workflowAgentProgress(agentId, turnProgress()[agentId], turnStepLines())}
-      members={teamPresence().members}
-      selfMemberId={selfMemberId()}
-    />
+    <main class="window-page workflows-terminal-page">
+      <TerminalReadPanel serverId={props.serverId} embedded />
+      <div class="workflows-terminal-canvas">
+        <WorkflowsCanvas
+          host={props.host}
+          serverId={props.serverId}
+          admin={props.admin}
+          agents={agentList()}
+          models={modelOptions()}
+          status={agentStatus()}
+          self={signedInAccount()?.name ?? undefined}
+          preference={serverSetupChoice() ?? setupState()}
+          request={request}
+          agentProgress={(agentId) => workflowAgentProgress(agentId, turnProgress()[agentId], turnStepLines())}
+          members={teamPresence().members}
+          selfMemberId={selfMemberId()}
+        />
+      </div>
+    </main>
   );
 }

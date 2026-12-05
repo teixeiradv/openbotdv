@@ -1,0 +1,196 @@
+.terminal-read-trigger {
+  white-space: nowrap;
+}
+.workflows-terminal-page {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--openbot-space-3);
+  overflow: hidden;
+  padding: var(--openbot-space-3);
+}
+.workflows-terminal-canvas {
+  min-height: 0;
+  flex: 1;
+}
+.workflows-terminal-canvas > * {
+  height: 100%;
+  min-height: 0;
+}
+.terminal-read-overlay {
+  z-index: 1200;
+}
+.terminal-read-dialog {
+  display: flex;
+  width: min(980px, calc(100vw - 28px));
+  max-height: min(84vh, 760px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-xl);
+  background: var(--openbot-bg-surface-raised);
+  color: var(--openbot-text-primary);
+  box-shadow: var(--openbot-shadow-raised);
+}
+.terminal-read-header,
+.terminal-read-embedded > header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--openbot-space-3);
+  padding: var(--openbot-space-4);
+  border-bottom: 1px solid var(--openbot-border);
+}
+.terminal-read-header h2,
+.terminal-read-embedded h2 {
+  margin: 0;
+  font-size: var(--openbot-text-lg);
+}
+.terminal-read-header p,
+.terminal-read-embedded header > span {
+  margin: var(--openbot-space-1) 0 0;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+}
+.terminal-read-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: var(--openbot-radius-md);
+  background: transparent;
+  color: var(--openbot-text-muted);
+  cursor: pointer;
+}
+.terminal-read-close svg {
+  width: 16px;
+  height: 16px;
+}
+.terminal-read-layout {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr);
+}
+.terminal-read-list {
+  min-width: 0;
+  overflow: auto;
+  border-right: 1px solid var(--openbot-border);
+}
+.terminal-read-list ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: var(--openbot-space-2);
+  list-style: none;
+}
+.terminal-read-row {
+  display: grid;
+  width: 100%;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-3);
+  border: 0;
+  border-radius: var(--openbot-radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.terminal-read-row:hover,
+.terminal-read-row[data-selected="true"] {
+  background: var(--openbot-bg-control-hover);
+}
+.terminal-read-row:focus-visible,
+.terminal-read-close:focus-visible {
+  outline: 2px solid var(--openbot-accent);
+  outline-offset: 1px;
+}
+.terminal-read-row-title {
+  overflow: hidden;
+  font-size: var(--openbot-text-sm);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.terminal-read-row-meta {
+  display: grid;
+  gap: 2px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+}
+.terminal-read-tail {
+  min-width: 0;
+  min-height: 140px;
+  overflow: auto;
+  background: var(--openbot-bg-surface);
+}
+.terminal-read-tail pre {
+  min-height: 100%;
+  margin: 0;
+  padding: var(--openbot-space-3);
+  color: var(--openbot-text-primary);
+  font-family: var(--openbot-font-mono);
+  font-size: var(--openbot-text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.terminal-read-tail pre span {
+  display: block;
+  min-height: 1em;
+}
+.terminal-read-muted,
+.terminal-read-error {
+  margin: 0;
+  padding: var(--openbot-space-4);
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+}
+.terminal-read-error {
+  color: var(--openbot-danger-text);
+}
+.terminal-read-embedded {
+  display: flex;
+  min-height: 220px;
+  max-height: 420px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-lg);
+  background: var(--openbot-bg-surface-raised);
+}
+.terminal-read-embedded > header {
+  align-items: center;
+  padding: var(--openbot-space-3);
+}
+.terminal-read-embedded header > span {
+  margin: 0;
+}
+.terminal-read-embedded .terminal-read-layout {
+  min-height: 0;
+}
+@media (max-width: 600px) {
+  .terminal-read-dialog {
+    max-height: 92vh;
+  }
+  .terminal-read-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 0.7fr) minmax(150px, 1fr);
+  }
+  .terminal-read-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--openbot-border);
+  }
+  .terminal-read-embedded {
+    min-height: 340px;
+  }
+}
+
+.terminal-read-list .terminal-read-row-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
