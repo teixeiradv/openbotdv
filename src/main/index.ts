@@ -922,6 +922,7 @@ function registerIpcHandlers({
     }),
     ...terminalIpcHandlers({
       terminals: agentTerminals,
+      remoteServers,
       mainRendererId: () => {
         const window = windowHolder.current;
         return window && !window.isDestroyed() ? window.webContents.id : null;

@@ -238,6 +238,7 @@ import { STORAGE_USER_FILES_CAPABILITY } from "./storage-user-files-v1";
 import { STORAGE_WORKFLOW_FILES_CAPABILITY } from "./storage-workflow-files-v1";
 import { TEAM_SUBAGENTS_CAPABILITY } from "./subagents-v1";
 import { SYNC_CAPABILITY } from "./sync-v1";
+import { TEAM_TERMINAL_READ_CAPABILITY } from "./terminal-read-v1";
 import { THREAD_MESSAGE_SEARCH_CAPABILITY } from "./thread-message-search-v1";
 import { TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY } from "./ui-block-auto-answer-v1";
 import { TEAM_UI_BLOCK_LOCATION_CAPABILITY } from "./ui-block-location-v1";
@@ -528,6 +529,7 @@ export {
   TEAM_PROMPT_MULTI_SELECT_CAPABILITY,
   TEAM_REASONING_EFFORTS_CAPABILITY,
   TEAM_SUBAGENTS_CAPABILITY,
+  TEAM_TERMINAL_READ_CAPABILITY,
   TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY,
   TEAM_UI_BLOCK_LOCATION_CAPABILITY,
   TEAM_UI_BLOCK_VAULT_CAPABILITY,
@@ -925,6 +927,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [AGENT_MODEL_INPUTS_CAPABILITY, V10],
   [ROUTINE_THREAD_TURN_CAPABILITY, V10],
   [ANDROID_LIVE_ACTIVITY_PUSH_CAPABILITY, V10],
+  [TEAM_TERMINAL_READ_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

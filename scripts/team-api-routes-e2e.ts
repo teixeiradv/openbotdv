@@ -543,6 +543,10 @@ import {
 } from "@openbot/contracts/team-protocol/storage-user-files-v1";
 import { STORAGE_ROUTES } from "@openbot/contracts/team-protocol/storage-v1";
 import {
+  TEAM_TERMINAL_READ_CAPABILITY,
+  TEAM_TERMINAL_READ_ROUTES,
+} from "@openbot/contracts/team-protocol/terminal-read-v1";
+import {
   THREAD_MESSAGE_SEARCH_CAPABILITY,
   THREAD_MESSAGE_SEARCH_ROUTES,
 } from "@openbot/contracts/team-protocol/thread-message-search-v1";
@@ -3402,6 +3406,25 @@ try {
           ];
         }),
       stop: (id) => Effect.sync(() => record("stopBackgroundProcess", id)),
+    },
+    terminalReads: {
+      list: () => {
+        record("listTerminalReads");
+        return [{ agentId: "agent-ada", title: "Agent Ada", cwd: "~", running: true, updatedAt: 1_700_000_000_000 }];
+      },
+      tail: (agentId) => {
+        record("tailTerminalRead", agentId);
+        return agentId === "agent-ada"
+          ? {
+              agentId,
+              title: "Agent Ada",
+              cwd: "~",
+              running: true,
+              updatedAt: 1_700_000_000_000,
+              lines: Array.from({ length: 80 }, (_, index) => `line ${index} ${"x".repeat(190)}`),
+            }
+          : null;
+      },
     },
     liveVoice,
     voiceTranscription,
@@ -16703,6 +16726,42 @@ try {
         isDeepStrictEqual(stopped.body, {}) &&
         isDeepStrictEqual(callsOf("stopBackgroundProcess"), [["4242-1700000000"]]),
       summary(stopped),
+    );
+  }
+
+  {
+    const v10 = { capabilities: [TEAM_TERMINAL_READ_CAPABILITY], protocol: TEAM_PROTOCOL_V10 };
+    const noCapability = await call("POST", TEAM_TERMINAL_READ_ROUTES.list, { token: adaToken, json: {} });
+    const denied = await call("POST", TEAM_TERMINAL_READ_ROUTES.list, { token: bobToken, ...v10, json: {} });
+    const listed = await call("POST", TEAM_TERMINAL_READ_ROUTES.list, { token: adaToken, ...v10, json: {} });
+    const tail = await call("POST", TEAM_TERMINAL_READ_ROUTES.tail, {
+      token: adaToken,
+      ...v10,
+      json: { agentId: "agent-ada" },
+    });
+    const missing = await call("POST", TEAM_TERMINAL_READ_ROUTES.tail, {
+      token: adaToken,
+      ...v10,
+      json: { agentId: "missing" },
+    });
+    const tailLines = list(field(tail.body, "terminal", "lines"));
+    check(
+      "terminal list and tail are capability-gated, admin-only, and bounded",
+      noCapability.status === 400 &&
+        denied.status === 403 &&
+        listed.status === 200 &&
+        isDeepStrictEqual(listed.body, {
+          terminals: [
+            { agentId: "agent-ada", title: "Agent Ada", cwd: "~", running: true, updatedAt: 1_700_000_000_000 },
+          ],
+        }) &&
+        tail.status === 200 &&
+        tailLines.length === 80 &&
+        new TextEncoder().encode(tailLines.join("\n")).length <= 16_384 &&
+        isDeepStrictEqual(missing.body, { terminal: null }) &&
+        callsOf("listTerminalReads").length === 1 &&
+        callsOf("tailTerminalRead").length === 2,
+      [summary(noCapability), summary(denied), summary(listed), summary(tail), summary(missing)],
     );
   }
 

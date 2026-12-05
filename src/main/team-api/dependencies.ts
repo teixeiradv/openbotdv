@@ -19,6 +19,8 @@ import type {
   SidebarPin,
   SidebarPinsSnapshot,
   TeamPresenceSnapshot,
+  TerminalReadDetail,
+  TerminalReadSummary,
   UpdateHostIdentityInput,
   VoiceLiveEvent,
   VoiceTranscriptionResult,
@@ -327,6 +329,10 @@ export type TeamApiMachine = Pick<
 export interface TeamApiBackgroundProcesses {
   list(): ReturnType<typeof listBackgroundProcesses>;
   stop(id: string): ReturnType<typeof stopBackgroundProcess>;
+}
+export interface TeamApiTerminalReads {
+  list(): TerminalReadSummary[];
+  tail(agentId: string): TerminalReadDetail | null;
 }
 export type TeamApiHostedSites = Pick<HostedSiteDesktopService, "listServerSites" | "deleteServerSite">;
 
@@ -680,6 +686,7 @@ export interface TeamApiOptions {
   workflowFolders?: TeamApiWorkflowFolders;
   machine?: TeamApiMachine;
   backgroundProcesses?: TeamApiBackgroundProcesses;
+  terminalReads?: TeamApiTerminalReads;
   liveVoice?: TeamApiLiveVoice;
   voiceTranscription?: TeamApiVoiceTranscription;
   clientBrowser?: TeamApiClientBrowser;

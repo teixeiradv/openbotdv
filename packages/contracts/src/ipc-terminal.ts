@@ -34,6 +34,39 @@ export interface TerminalSnapshot {
   running: boolean;
 }
 
+export interface TerminalReadSummary {
+  agentId: string;
+  title: string;
+  cwd: string;
+  running: boolean;
+  updatedAt: number | null;
+}
+
+export interface TerminalReadDetail extends TerminalReadSummary {
+  lines: string[];
+}
+
+export function isTerminalReadSummary(value: unknown): value is TerminalReadSummary {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.agentId) &&
+    isBoundedString(value.title, 256) &&
+    isBoundedString(value.cwd, PATH_LIMIT) &&
+    isBoolean(value.running) &&
+    (value.updatedAt === null || integerInRange(value.updatedAt, 0, Number.MAX_SAFE_INTEGER))
+  );
+}
+
+export function isTerminalReadDetail(value: unknown): value is TerminalReadDetail {
+  if (!isTerminalReadSummary(value) || !("lines" in value) || !Array.isArray(value.lines)) return false;
+  const lines: unknown[] = value.lines;
+  return (
+    lines.length <= 80 &&
+    lines.every((line) => isBoundedString(line, 16 * 1024)) &&
+    new TextEncoder().encode(lines.join("\n")).length <= 16 * 1024
+  );
+}
+
 export interface TerminalOutput {
   agentId: string;
   data: string;
