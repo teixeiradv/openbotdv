@@ -1,0 +1,304 @@
+.agents-hotel-trigger {
+  display: inline-flex;
+  min-width: 0;
+  max-width: min(320px, 48vw);
+  height: 32px;
+  gap: 5px;
+  padding-inline: 7px;
+  color: var(--text-secondary);
+  font-size: var(--openbot-text-xs);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.agents-hotel-trigger > span:not(.agents-hotel-trigger-dot) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agents-hotel-trigger b {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.agents-hotel-trigger-dot,
+.agents-hotel-agent-status i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--openbot-radius-pill);
+  background: var(--text-tertiary, var(--text-secondary));
+}
+
+.agents-hotel-trigger-dot[data-active="true"] {
+  background: var(--status-success, var(--accent));
+}
+
+.agents-hotel-trigger-names {
+  max-width: 100px;
+  color: var(--status-success, var(--text-primary));
+}
+
+.agents-hotel-trigger-separator {
+  opacity: 0.55;
+}
+
+.agents-hotel-overlay {
+  z-index: 1100;
+}
+
+.agents-hotel-dialog {
+  display: flex;
+  width: min(980px, calc(100vw - 32px));
+  max-height: min(86vh, 880px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--openbot-radius-xl);
+  background: var(--surface-raised, var(--surface));
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xl);
+}
+
+.agents-hotel-header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+}
+
+.agents-hotel-title {
+  margin: 0;
+  font-size: var(--openbot-text-lg);
+  font-weight: 700;
+}
+
+.agents-hotel-description {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--openbot-text-sm);
+}
+
+.agents-hotel-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: var(--openbot-radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.agents-hotel-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.agents-hotel-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.agents-hotel-livebar {
+  display: flex;
+  min-height: 56px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 22px 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--openbot-radius-md);
+  background: var(--surface-sunken, var(--surface));
+}
+
+.agents-hotel-livebar-counts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  font-size: var(--openbot-text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.agents-hotel-livebar-counts span:first-child {
+  color: var(--status-success, var(--text-primary));
+}
+
+.agents-hotel-livebar-names {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--openbot-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agents-hotel-grid {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  overflow: auto;
+  padding: 0 22px 16px;
+  overscroll-behavior: contain;
+}
+
+.agents-hotel-sector {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--openbot-radius-md);
+  background: var(--surface-sunken, var(--surface));
+}
+
+.agents-hotel-sector-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--openbot-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.agents-hotel-sector-title span {
+  color: var(--text-tertiary, var(--text-secondary));
+  font-variant-numeric: tabular-nums;
+}
+
+.agents-hotel-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agents-hotel-agent {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--openbot-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.agents-hotel-agent:hover,
+.agents-hotel-agent:focus-visible {
+  outline: none;
+  background: var(--surface-hover);
+}
+
+.agents-hotel-agent:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring, var(--accent));
+}
+
+.agents-hotel-avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.agents-hotel-agent-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.agents-hotel-agent-name {
+  overflow: hidden;
+  font-size: var(--openbot-text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agents-hotel-agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: var(--openbot-text-xs);
+  line-height: 1.2;
+}
+
+.agents-hotel-agent-status i {
+  width: 6px;
+  height: 6px;
+}
+
+.agents-hotel-agent[data-status="working"] .agents-hotel-agent-status i {
+  background: var(--status-success, var(--accent));
+}
+
+.agents-hotel-agent[data-status="queued"] .agents-hotel-agent-status i {
+  background: var(--status-warning, var(--accent));
+}
+
+.agents-hotel-agent[data-status="error"] .agents-hotel-agent-status i {
+  background: var(--status-danger, var(--text-primary));
+}
+
+.agents-hotel-agent-status b {
+  font-variant-numeric: tabular-nums;
+}
+
+.agents-hotel-unavailable {
+  padding: 32px 22px;
+  color: var(--text-secondary);
+  font-size: var(--openbot-text-sm);
+}
+
+.agents-hotel-footer {
+  flex: none;
+  padding: 8px 22px 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 760px) {
+  .agents-hotel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .agents-hotel-livebar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .agents-hotel-livebar-counts {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .agents-hotel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agents-hotel-agent,
+  .agents-hotel-close {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}

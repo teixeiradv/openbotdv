@@ -32,7 +32,7 @@ import { rendererPerfCount } from "../../perf-count";
 import { usePlatform } from "../../platform";
 import { useProviders } from "../../providers";
 import { queueAfterTurnCompleted } from "../../queue-reconciliation";
-import { useTurns } from "../../turns";
+import { type AgentRuntimeWorkActivity, useTurns } from "../../turns";
 import { useUiErrors } from "../../ui-errors";
 import { useAuth } from "../account/account-context";
 import { useAgentTasks } from "../agent-tasks/agent-tasks-context";
@@ -135,6 +135,8 @@ export function AgentEventBridge() {
   } = useConversation();
   const {
     setActiveTurns,
+    setRuntimeSnapshotReady,
+    setRuntimeWorkByAgent,
     setTurnProgress,
     setTurnStepLines,
     setFailedTurns,
@@ -594,6 +596,17 @@ export function AgentEventBridge() {
 
   function applyAgentRuntimeSnapshot(snapshot: AgentRuntimeSnapshot): void {
     const runtimeTurns = new Map(snapshot.activeTurns.map((turn) => [turn.agentId, turn.turnId]));
+    const runtimeWork: Record<string, AgentRuntimeWorkActivity> = {};
+    for (const item of snapshot.work) {
+      let activity = runtimeWork[item.agentId];
+      if (!activity) {
+        activity = { starting: false, running: false, failed: false };
+        runtimeWork[item.agentId] = activity;
+      }
+      activity[item.status] = true;
+    }
+    setRuntimeWorkByAgent(runtimeWork);
+    setRuntimeSnapshotReady(true);
     setActiveTurns((current) => keepEqualRecord(current, Object.fromEntries(runtimeTurns)));
     setTurnProgress((current) => {
       for (const agentId of Object.keys(current)) {

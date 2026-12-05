@@ -24,6 +24,7 @@ import { useAuth } from "../account/account-context";
 import { useAgentTasks } from "../agent-tasks/agent-tasks-context";
 import { useAgentThreads } from "../agent-threads/agent-threads-context";
 import { sidebarAgentThreads } from "../agent-threads/sidebar-agent-threads";
+import { AgentsHotel } from "../agents/AgentsHotel";
 import { useAgentActions } from "../agents/agent-actions";
 import { createAgentActivity } from "../agents/agent-activity";
 import { createSideThreadWaitLoading, threadWaitsOf, waitingSideThread } from "../agents/agent-thread-attention";
@@ -270,7 +271,16 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
           const badge = server ? serverUpdateBadge(server.id) : null;
           return server && badge ? { ...badge, onOpen: () => void showServerUpdate(server.id) } : undefined;
         })()}
-        topbarDetail={<DevWorktreeLabel />}
+        topbarDetail={
+          <>
+            <DevWorktreeLabel />
+            <AgentsHotel
+              agents={agentList()}
+              rosterReady={agentListSettled()}
+              onSelectAgent={(id) => selectAgent(id)}
+            />
+          </>
+        }
         serverMenu={
           platform.appInfo()
             ? {

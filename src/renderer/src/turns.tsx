@@ -38,6 +38,12 @@ import { turnsPort } from "./turns-port";
 type PromptEvent = Extract<AgentEvent, { type: "prompt" }>;
 type RoutineSnapshot = { routines: RoutineFields[]; current: boolean };
 
+export interface AgentRuntimeWorkActivity {
+  starting: boolean;
+  running: boolean;
+  failed: boolean;
+}
+
 const Turns = createSimpleContext({
   name: "Turns",
   init: () => {
@@ -51,6 +57,8 @@ const Turns = createSimpleContext({
     const scopeServerId = untrack(activeServerId);
     const seed = dynamicIslandCoordinator.serverState(scopeServerId);
     const [activeTurns, setActiveTurns] = createSignal<Record<string, string | null>>(seed?.activeTurns ?? {});
+    const [runtimeSnapshotReady, setRuntimeSnapshotReady] = createSignal(false);
+    const [runtimeWorkByAgent, setRuntimeWorkByAgent] = createSignal<Record<string, AgentRuntimeWorkActivity>>({});
     const [turnProgressStore, setTurnProgress] = createStore<
       Record<string, { turnId: string; detail: string; running?: boolean; activity?: string } | undefined>
     >({ ...seed?.turnProgress });
@@ -76,6 +84,12 @@ const Turns = createSimpleContext({
       submittedPromptRequests,
       setSubmittedPromptRequests,
     } = useAnsweredPrompts().promptMarkersFor(scopeServerId);
+
+    createEffect(activeServerId, (serverId, previous) => {
+      if (previous === undefined || serverId === previous) return;
+      setRuntimeSnapshotReady(false);
+      setRuntimeWorkByAgent({});
+    });
     const [pendingPrompts, setPendingPrompts] = createSignal<PendingAttentionPrompts>(
       untrack(() =>
         seededAttentionPrompts(seed?.pendingPrompts, presentedPromptResolutions(), submittedPromptRequests()),
@@ -656,6 +670,10 @@ const Turns = createSimpleContext({
     return {
       activeTurns,
       setActiveTurns,
+      runtimeSnapshotReady,
+      setRuntimeSnapshotReady,
+      runtimeWorkByAgent,
+      setRuntimeWorkByAgent,
       turnProgress,
       setTurnProgress,
       turnStepLines,
