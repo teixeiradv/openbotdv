@@ -115,6 +115,26 @@ describe("iPhone instruction bridge", () => {
     }
   });
 
+  it("refuses a LAN bind whose Windows network profile is not Private, and reports why", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-iphone-test-"));
+    directories.push(directory);
+    for (const category of ["Public", "DomainAuthenticated", null]) {
+      const bridge = new IphoneInstructionBridge({
+        tokenFile: join(directory, "token.txt"),
+        bindAddress: "192.168.0.10",
+        port: 0,
+        networkCategory: async () => category,
+      });
+      bridges.push(bridge);
+      await expect(bridge.initialize()).rejects.toThrow(/only starts on a Private network/);
+      expect(bridge.address).toBeNull();
+      expect(bridge.startupError).toMatch(/Private network/);
+      expect(() => bridge.enqueue({ kind: "create_reminder", title: "Call home" })).toThrow(
+        /is unavailable: .*Private network/,
+      );
+    }
+  });
+
   it("rotation revokes the old token and clears pending instructions", async () => {
     const { bridge, token, tokenFile, port } = await setup();
     bridge.enqueue({ kind: "open_app", app: "Maps" });
