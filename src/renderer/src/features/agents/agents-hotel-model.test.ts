@@ -78,6 +78,21 @@ describe("buildAgentsHotelSnapshot", () => {
     ]);
   });
 
+  it("groups agents with an empty title by their name", () => {
+    const named = { ...agent("backend"), name: "Desenvolvedor Backend", title: "" };
+    const result = buildAgentsHotelSnapshot(
+      input({
+        agents: [named],
+        queueSnapshotReadyByAgent: { backend: true },
+        activeTurns: {},
+        queues: {},
+        runtimeWork: {},
+      }),
+    );
+
+    expect(result.agents[0]?.sector).toBe("technology");
+  });
+
   it("keeps the queued label ahead of working without removing the producer from the active count", () => {
     const result = buildAgentsHotelSnapshot(
       input({

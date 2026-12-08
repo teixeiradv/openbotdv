@@ -59,7 +59,7 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
       counts: { producing: null, queued: null, stopped: null, errors: null },
       agents: input.agents.map((agent) => ({
         agent,
-        sector: inferAgentHotelSector(agent.title),
+        sector: sectorOfAgent(agent),
         status: "unavailable",
         producing: false,
         queuedCount: 0,
@@ -76,7 +76,7 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
     if (input.queueSnapshotReadyByAgent[agent.id] !== true) {
       return {
         agent,
-        sector: inferAgentHotelSector(agent.title),
+        sector: sectorOfAgent(agent),
         status: "unavailable",
         producing: false,
         queuedCount: 0,
@@ -101,7 +101,7 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
 
     return {
       agent,
-      sector: inferAgentHotelSector(agent.title),
+      sector: sectorOfAgent(agent),
       status,
       producing: active && !failed,
       queuedCount,
@@ -115,6 +115,11 @@ export function buildAgentsHotelSnapshot(input: AgentsHotelInput): AgentsHotelSn
       : { producing: null, queued: null, stopped: null, errors: null },
     agents: rows,
   };
+}
+
+// Perfis da operação costumam ter título vazio; o nome (ex.: "Desenvolvedor Backend") é a fonte nesse caso.
+function sectorOfAgent(agent: Pick<AgentHotelAgent, "name" | "title">): AgentHotelSector {
+  return inferAgentHotelSector(agent.title.trim() ? agent.title : agent.name);
 }
 
 export function inferAgentHotelSector(title: string): AgentHotelSector {
