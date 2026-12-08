@@ -49,6 +49,7 @@
     "./browser-extension": "./src/browser-extension.ts",
     "./browser-extension-x": "./src/browser-extension-x.ts",
     "./input-limits": "./src/input-limits.ts",
+    "./terminal-secret": "./src/terminal-secret.ts",
     "./invite-links": "./src/invite-links.ts",
     "./landing-preview-messages": "./src/landing-preview-messages.ts",
     "./markdown-lists": "./src/markdown-lists.ts",

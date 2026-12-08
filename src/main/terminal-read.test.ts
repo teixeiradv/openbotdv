@@ -19,6 +19,37 @@ describe("terminal read tail", () => {
     expect(lines[1]).toContain("[redacted]");
   });
 
+  it("masks Portuguese labels, PWD assignments and inline -p passwords", () => {
+    const input = [
+      "senha: hunter2-longa",
+      "chave do cliente = abc",
+      "PWD=/home/davi",
+      "mysql -u root -pSenhaForte123 banco",
+      "Installing package 12/30",
+    ].join("\n");
+    const lines = terminalReadLines(input);
+    expect(lines[0]).toBe("[redacted]");
+    expect(lines[1]).toBe("[redacted]");
+    expect(lines[3]).toBe("[redacted]");
+    expect(lines.join("\n")).not.toContain("hunter2");
+    expect(lines.join("\n")).not.toContain("SenhaForte123");
+    expect(lines[4]).toBe("Installing package 12/30");
+  });
+
+  it("replaces a whole PEM private key block with a single redacted line", () => {
+    const input = [
+      "before",
+      "-----BEGIN OPENSSH PRIVATE KEY-----",
+      "b3BlbnNzaC1rZXktdjEAAAAABG5vbmU",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "-----END OPENSSH PRIVATE KEY-----",
+      "after",
+    ].join("\n");
+    const lines = terminalReadLines(input);
+    expect(lines).toEqual(["before", "[redacted]", "after"]);
+    expect(lines.join("\n")).not.toContain("b3BlbnNzaC1rZXk");
+  });
+
   it("never serializes more than 16 KiB", () => {
     const lines = terminalReadLines(`safe\n${"x".repeat(32_000)}`);
     expect(Buffer.byteLength(lines.join("\n"), "utf8")).toBeLessThanOrEqual(16 * 1024);

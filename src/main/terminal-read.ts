@@ -1,10 +1,9 @@
+import { isTerminalSecretLine, PEM_PRIVATE_KEY_BEGIN, PEM_PRIVATE_KEY_END } from "@openbot/contracts/terminal-secret";
 import { redactText } from "@openbot/logging";
 
 export const TERMINAL_READ_LINE_LIMIT = 80;
 export const TERMINAL_READ_BYTE_LIMIT = 16 * 1024;
 
-const SECRET_LABEL =
-  /(?:password|passphrase|token|secret|api[_-]?key|private[_-]?key|authorization|bearer|credential|access[_-]?key)/iu;
 const OMITTED_LINE = "[line omitted]";
 
 function plainText(data: string): string {
@@ -42,10 +41,22 @@ export function terminalReadLines(data: string): string[] {
   const cleaned = plainText(data);
   // Redact after joining PTY chunks: a token can span several onData callbacks.
   const redacted = redactText(cleaned);
-  const lines = redacted.split("\n").map((line) => {
-    if (SECRET_LABEL.test(line)) return "[redacted]";
-    return Buffer.byteLength(line, "utf8") > TERMINAL_READ_BYTE_LIMIT ? OMITTED_LINE : line;
-  });
+  const lines: string[] = [];
+  let insidePrivateKey = false;
+  for (const line of redacted.split("\n")) {
+    // Corpo de chave PEM privada sai inteiro: a linha BEGIN vira [redacted] e tudo até END é descartado.
+    if (insidePrivateKey) {
+      if (PEM_PRIVATE_KEY_END.test(line)) insidePrivateKey = false;
+      continue;
+    }
+    if (PEM_PRIVATE_KEY_BEGIN.test(line)) {
+      lines.push("[redacted]");
+      insidePrivateKey = !PEM_PRIVATE_KEY_END.test(line);
+      continue;
+    }
+    if (isTerminalSecretLine(line)) lines.push("[redacted]");
+    else lines.push(Buffer.byteLength(line, "utf8") > TERMINAL_READ_BYTE_LIMIT ? OMITTED_LINE : line);
+  }
   const tail = lines.slice(-TERMINAL_READ_LINE_LIMIT);
   while (tail.length > 0 && Buffer.byteLength(tail.join("\n"), "utf8") > TERMINAL_READ_BYTE_LIMIT) tail.shift();
   return tail;
