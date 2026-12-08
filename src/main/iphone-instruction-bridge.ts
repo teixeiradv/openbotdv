@@ -1,8 +1,10 @@
+import { execFile } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { isIP } from "node:net";
 import { networkInterfaces } from "node:os";
+import { promisify } from "node:util";
 import {
   IPHONE_INSTRUCTION_TTL_MS,
   IPHONE_INSTRUCTION_V1,
@@ -30,6 +32,8 @@ export interface IphoneInstructionBridgeOptions {
   port?: number;
   now?: () => number;
   allowLoopbackForTest?: boolean;
+  /** Returns the Windows network category of the interface that owns `address`. Injectable for tests. */
+  networkCategory?: (address: string) => Promise<string | null>;
 }
 
 export class IphoneInstructionBridge {
@@ -40,6 +44,12 @@ export class IphoneInstructionBridge {
   #server: Server | null = null;
   #port: number | null = null;
   #address: string | null = null;
+  #startupError: string | null = null;
+
+  /** Why the listener did not start, or null. Read by the enqueue path so the failure is not silent. */
+  get startupError(): string | null {
+    return this.#startupError;
+  }
 
   constructor(options: IphoneInstructionBridgeOptions) {
     this.#options = options;
@@ -65,7 +75,13 @@ export class IphoneInstructionBridge {
       await runCauseEffect(writeFileAtomically(this.#options.tokenFile, `${token}\n`, { createDirectory: true }));
     }
     this.#token = Buffer.from(token);
-    await this.#start();
+    try {
+      await this.#start();
+      this.#startupError = null;
+    } catch (error) {
+      this.#startupError = error instanceof Error ? error.message : "unknown startup error";
+      throw error;
+    }
   }
 
   async rotateToken(): Promise<void> {
@@ -89,7 +105,12 @@ export class IphoneInstructionBridge {
   }
 
   enqueue(instruction: IphoneInstructionV1): { id: string; expiresAt: number } {
-    if (!this.#server || !this.#token) throw new Error("The iPhone instruction listener is unavailable.");
+    if (!this.#server || !this.#token)
+      throw new Error(
+        this.#startupError
+          ? `The iPhone instruction listener is unavailable: ${this.#startupError}`
+          : "The iPhone instruction listener is unavailable.",
+      );
     this.#expire();
     if (this.#pending.size >= PENDING_LIMIT) throw new Error("Too many pending iPhone instructions.");
     const id = randomBytes(12).toString("base64url");
@@ -107,6 +128,13 @@ export class IphoneInstructionBridge {
       (address.startsWith("127.") && !(this.#options.port === 0 && this.#options.allowLoopbackForTest))
     )
       throw new Error("No private LAN IPv4 address is available for the iPhone listener.");
+    if (!address.startsWith("127.")) {
+      const category = await (this.#options.networkCategory ?? windowsNetworkCategory)(address);
+      if (category !== "Private")
+        throw new Error(
+          `Windows marks the network of ${address} as ${category ?? "unknown"}; the iPhone listener only starts on a Private network. Set this network to Private in Windows settings.`,
+        );
+    }
     const server = createServer((request, response) => void this.#handle(request, response));
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
@@ -199,6 +227,28 @@ function privateLanAddress(): string | null {
     for (const entry of entries ?? [])
       if (!entry.internal && entry.family === "IPv4" && isPrivateLanAddress(entry.address)) return entry.address;
   return null;
+}
+
+const execFileAsync = promisify(execFile);
+
+// Address comes from isPrivateLanAddress (validated IPv4), so interpolating it into the command is safe.
+async function windowsNetworkCategory(address: string): Promise<string | null> {
+  if (process.platform !== "win32") return "Private";
+  try {
+    const { stdout } = await execFileAsync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `(Get-NetIPAddress -IPAddress ${address} | Get-NetConnectionProfile).NetworkCategory`,
+      ],
+      { timeout: 5_000, windowsHide: true },
+    );
+    return stdout.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 function send(response: ServerResponse, status: number, body: unknown): void {
