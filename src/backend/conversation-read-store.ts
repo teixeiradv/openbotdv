@@ -4,7 +4,14 @@ import {
   READ_EXCLUDED_ITEM_TYPE_PREFIXES,
   READ_EXCLUDED_ITEM_TYPES,
 } from "@openbot/contracts/conversation-read";
-import type { AgentSummary, ConversationReadState, ConversationSnapshot } from "@openbot/contracts/ipc";
+import {
+  type AgentSummary,
+  type ConversationMessage,
+  type ConversationReadState,
+  type ConversationSnapshot,
+  MCP_SIGN_IN_ITEM_TYPE_PREFIX,
+  NEAR_PAYMENT_ITEM_TYPE,
+} from "@openbot/contracts/ipc";
 import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import {
@@ -25,8 +32,39 @@ const UNREAD_FILTER = [
   ...READ_EXCLUDED_ITEM_TYPE_PREFIXES.map((prefix) => `COALESCE(item_type, '') NOT LIKE '${prefix}%'`),
 ].join(" AND ");
 
+const ATTENTION_ITEM_TYPES = ["question_prompt", NEAR_PAYMENT_ITEM_TYPE] as const;
+
+const AGENT_TURN_REPLIES = `, agent_turn_replies AS (
+  SELECT reply.message_id FROM projection_thread_messages AS reply
+  JOIN projection_thread_messages AS request
+    ON request.thread_id = reply.thread_id AND request.turn_id = reply.turn_id
+  WHERE reply.thread_id = ? AND NULLIF(reply.turn_id, '') IS NOT NULL
+    AND request.author = 'agent'
+    AND json_extract(request.message_json, '$.exchange.direction') = 'incoming'
+    AND reply.status != 'failed'
+    AND COALESCE(reply.item_type, '') NOT IN (${ATTENTION_ITEM_TYPES.map((itemType) => `'${itemType}'`).join(", ")})
+    AND COALESCE(reply.item_type, '') NOT LIKE '${MCP_SIGN_IN_ITEM_TYPE_PREFIX}%'
+    AND NOT EXISTS (
+      SELECT 1 FROM projection_thread_messages AS person
+      WHERE person.thread_id = reply.thread_id AND person.turn_id = reply.turn_id AND person.author = 'user'
+    )
+)`;
+
+export type QuietThreadCheck = (threadId: string) => boolean;
+
+export function quietThreadCheck(agents: () => readonly AgentSummary[]): QuietThreadCheck {
+  return (threadId) => agents().some((agent) => agent.threadId === threadId && !agent.notifications);
+}
+
 export class ConversationReadStore {
-  constructor(readonly database: OpenBotDatabase) {}
+  readonly #quietThread: QuietThreadCheck;
+
+  constructor(
+    readonly database: OpenBotDatabase,
+    quietThread: QuietThreadCheck = () => false,
+  ) {
+    this.#quietThread = quietThread;
+  }
 
   listStates(
     memberId: string,
@@ -36,6 +74,17 @@ export class ConversationReadStore {
     return Object.fromEntries(
       agents.map((agent) => [agent.id, this.readStateForThread(memberId, agent.threadId, options)]),
     );
+  }
+
+  markAllReadForThread(
+    memberId: string,
+    threadId: string | null,
+    options: ConversationMarkerExclusions = {},
+  ): ConversationReadState {
+    if (!threadId) return emptyReadState();
+    const latestMessageId = this.#latestMessageId(threadId);
+    if (!latestMessageId) return this.readStateForThread(memberId, threadId, options);
+    return this.markReadForThread(memberId, threadId, latestMessageId, options);
   }
 
   readStateForThread(
@@ -99,7 +148,7 @@ export class ConversationReadStore {
     if (stored !== null && !snapshot.messages.some((message) => message.id === stored)) {
       return this.#initialize(memberId, snapshot, snapshot.messages.at(-1)?.id ?? null);
     }
-    return stateFromSnapshot(snapshot, stored);
+    return this.#snapshotState(snapshot, stored);
   }
 
   markRead(
@@ -119,7 +168,7 @@ export class ConversationReadStore {
     const storedIndex = stored ? snapshot.messages.findIndex((message) => message.id === stored) : -1;
     const nextThroughMessageId = storedIndex > requestedIndex ? (stored ?? null) : (throughMessageId ?? null);
     this.#saveCursor(snapshot.threadId, memberId, nextThroughMessageId, "marked");
-    return this.#withSupportedCursor(snapshot.threadId, stateFromSnapshot(snapshot, nextThroughMessageId), options);
+    return this.#withSupportedCursor(snapshot.threadId, this.#snapshotState(snapshot, nextThroughMessageId), options);
   }
 
   markReadForThread(
@@ -143,7 +192,7 @@ export class ConversationReadStore {
   markUnread(memberId: string, snapshot: ConversationSnapshot): ConversationReadState {
     if (!snapshot.threadId) return emptyReadState();
     this.#saveCursor(snapshot.threadId, memberId, null, "marked");
-    return stateFromSnapshot(snapshot, null);
+    return this.#snapshotState(snapshot, null);
   }
 
   markUnreadForThread(
@@ -158,6 +207,11 @@ export class ConversationReadStore {
     const throughMessageId = fromKey ? this.#messageBefore(threadId, fromKey) : null;
     this.#saveCursor(threadId, memberId, throughMessageId, "marked");
     return this.#withSupportedCursor(threadId, this.#stateFromDatabase(threadId, throughMessageId), options);
+  }
+
+  #snapshotState(snapshot: ConversationSnapshot, throughMessageId: string | null): ConversationReadState {
+    const quiet = snapshot.threadId !== null && this.#quietThread(snapshot.threadId);
+    return stateFromSnapshot(snapshot, throughMessageId, quiet);
   }
 
   #withSupportedCursor(
@@ -266,15 +320,16 @@ export class ConversationReadStore {
   #stateFromDatabase(threadId: string, throughMessageId: string | null): ConversationReadState {
     const boundaryKey = throughMessageId ? this.#messageOrderKey(threadId, throughMessageId) : undefined;
     const afterBoundary = boundaryKey ? `AND (${ORDER_KEY_COLUMNS}) > (?, ?, ?, ?, ?, ?, ?)` : "";
-    const parameters = boundaryKey ? [threadId, ...boundaryKey] : [threadId];
-    const firstRow = this.database.connection
-      .prepare(
-        `${ORDERED_THREAD_MESSAGES}
+    const quiet = this.#quietThread(threadId);
+    const parameters = [threadId, ...(quiet ? [threadId] : []), ...(boundaryKey ?? [])];
+    const firstRow = cachedStatement(
+      this.database.connection,
+      `${ORDERED_THREAD_MESSAGES}${quiet ? AGENT_TURN_REPLIES : ""}
          SELECT message_id, COUNT(*) OVER () AS unread_count FROM ordered
          WHERE 1 = 1 ${afterBoundary} AND ${UNREAD_FILTER}
+         ${quiet ? "AND message_id NOT IN (SELECT message_id FROM agent_turn_replies)" : ""}
          ORDER BY ${ORDER_KEY_COLUMNS} LIMIT 1`,
-      )
-      .get(...parameters);
+    ).get(...parameters);
     if (firstRow === undefined) return { unreadCount: 0, firstUnreadMessageId: null, throughMessageId };
     if (!isDynamicRecord(firstRow) || !isString(firstRow.message_id) || !isNumber(firstRow.unread_count)) {
       throw new Error("The conversation unread count is malformed.");
@@ -309,7 +364,7 @@ export class ConversationReadStore {
   ): ConversationReadState {
     if (!snapshot.threadId) return emptyReadState();
     this.#saveCursor(snapshot.threadId, memberId, throughMessageId, "initialized");
-    return stateFromSnapshot(snapshot, throughMessageId);
+    return this.#snapshotState(snapshot, throughMessageId);
   }
 
   #saveCursor(
@@ -348,18 +403,49 @@ export class ConversationReadStore {
   }
 }
 
-function stateFromSnapshot(snapshot: ConversationSnapshot, throughMessageId: string | null): ConversationReadState {
+function stateFromSnapshot(
+  snapshot: ConversationSnapshot,
+  throughMessageId: string | null,
+  quiet: boolean,
+): ConversationReadState {
   const throughIndex = throughMessageId
     ? snapshot.messages.findIndex((message) => message.id === throughMessageId)
     : -1;
+  const agentTurns = quiet ? agentStartedTurns(snapshot.messages) : new Set<string>();
   const unread = snapshot.messages
     .slice(throughIndex + 1)
-    .filter((message) => message.author !== "user" && itemTypeCountsAsUnread(message.itemType));
+    .filter(
+      (message) =>
+        message.author !== "user" &&
+        itemTypeCountsAsUnread(message.itemType) &&
+        !(message.turnId && agentTurns.has(message.turnId) && !needsAttention(message)),
+    );
   return {
     unreadCount: unread.length,
     firstUnreadMessageId: unread[0]?.id ?? null,
     throughMessageId,
   };
+}
+
+function agentStartedTurns(messages: readonly ConversationMessage[]): Set<string> {
+  const agentTurns = new Set<string>();
+  const personTurns = new Set<string>();
+  for (const message of messages) {
+    if (!message.turnId) continue;
+    if (message.author === "user") personTurns.add(message.turnId);
+    else if (message.author === "agent" && message.exchange?.direction === "incoming") agentTurns.add(message.turnId);
+  }
+  for (const turnId of personTurns) agentTurns.delete(turnId);
+  return agentTurns;
+}
+
+function needsAttention(message: ConversationMessage): boolean {
+  const itemType = message.itemType ?? "";
+  return (
+    message.status === "failed" ||
+    ATTENTION_ITEM_TYPES.some((attentionType) => attentionType === itemType) ||
+    itemType.startsWith(MCP_SIGN_IN_ITEM_TYPE_PREFIX)
+  );
 }
 
 type MessageOrderKey = [
