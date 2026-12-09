@@ -2138,6 +2138,20 @@ export class HostService extends EventEmitter<HostEvents> {
     return conversationMessageSender(this.#currentAgentReaderId(), user.name?.trim() || user.email);
   }
 
+  ownerConversationReaderIds(): string[] {
+    const ownerMemberId = this.#options.store.getOwnerMemberId();
+    const ids = new Set<string>(ownerMemberId ? [ownerMemberId] : []);
+    const currentMemberId = this.#findCurrentMemberId();
+    if (currentMemberId === null || currentMemberId === ownerMemberId) {
+      try {
+        ids.add(this.#currentAgentReaderId());
+      } catch {
+        return [...ids];
+      }
+    }
+    return [...ids];
+  }
+
   #currentAgentReaderId(): string {
     const accountReaderId = `local-user:${this.#options.getSignedInUser().id}`;
     const memberId = this.#findCurrentMemberId();

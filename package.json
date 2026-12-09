@@ -229,6 +229,7 @@
     "test:api": "bun run --cwd apps/auth-api test",
     "test:backend": "vitest run src/backend",
     "test:sidebar-agent-order": "bun scripts/sidebar-agent-order-e2e.ts",
+    "test:agent-unread-quiet": "bun scripts/agent-unread-quiet-e2e.ts",
     "test:browser": "bun scripts/browser-smoke.ts",
     "test:server-setup-page": "bun scripts/server-setup-page-e2e.ts",
     "test:browser-agent-session": "bun scripts/browser-agent-session-e2e.ts",

@@ -47,6 +47,7 @@ import type {
   AvatarColor,
   AvatarImageInput,
   ConversationMessage,
+  ConversationReadState,
   CreateAgentInput,
   ImageGenerationInfo,
   McpServerConfig,
@@ -198,6 +199,7 @@ import {
   organizeLibraryToolSchema,
 } from "./library-folder-tools";
 import type { MailboxSync } from "./mailbox-sync";
+import { handleMarkAgentsReadTool, MARK_AGENTS_READ_TOOL } from "./mark-agents-read-tool";
 import {
   type AgentMcpServers,
   findAgentMcpTool,
@@ -485,6 +487,8 @@ export interface OpenBotToolRouterHooks {
   steerAgentMessage(recipientAgentId: string, deliveryId: string): Effect.Effect<AgentMessageSteer>;
   searchWeb(agentId: string, query: string): Effect.Effect<string, ToolOperationFailed>;
   providerVersion(provider: AgentProvider): string | null;
+  ownerConversationReaderIds(): readonly string[];
+  markAllConversationRead(agentId: string, readerId: string): Effect.Effect<ConversationReadState, ToolOperationFailed>;
 }
 
 export interface OpenBotToolRouterOptions {
@@ -2231,6 +2235,22 @@ export class OpenBotToolRouter {
         },
       );
       return { success: true, contentItems: [{ type: "inputText", text: redactText(JSON.stringify(payload)) }] };
+    }
+
+    if (params.tool === MARK_AGENTS_READ_TOOL) {
+      if (
+        !this.#requestedByPerson(senderAgentId, params.turnId, executionThreadId) ||
+        this.#messaging.store.linkForThread(executionThreadId) ||
+        this.#channels.store.channelForThread(executionThreadId)
+      )
+        return openBotToolFailure(
+          "Only a request from the owner in an OpenBot chat can mark the owner's chats as read.",
+        );
+      return yield* handleMarkAgentsReadTool(params.arguments, {
+        agents: this.#reachableAgents(senderAgentId, this.#memberRequesters(senderAgentId, params.turnId)),
+        ownerReaderIds: this.#hooks.ownerConversationReaderIds(),
+        markAllRead: (agentId, readerId) => this.#hooks.markAllConversationRead(agentId, readerId),
+      });
     }
 
     if (params.tool === "interrupt_agent")

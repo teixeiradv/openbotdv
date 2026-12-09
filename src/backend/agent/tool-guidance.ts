@@ -205,6 +205,8 @@ function openbotGuidance(namespace: string, tool: string): string {
       return "When a command or service needs an API key, token, or password, such as for IMAP, call openbot.list_api_keys; when the key is missing, call openbot.request_api_key with the variable name that the program reads, such as OPENAI_API_KEY. Never tell the user to connect to the server, edit a file, or set a variable for it. Save a pasted key with openbot.save_api_key, named as the program reads it. Read the saved key from its file in the command, and quote the path, which can hold spaces: OPENAI_API_KEY=\"$(cat '<path>')\" npm run deploy. Never print or log the key, and never copy it into the workspace, a commit, a message, another tool argument, or your memory. Ask the user before you write it into a .env file. Remove a key with openbot.remove_api_key only when the user asks.";
     case "interrupt_agent":
       return "openbot.list_agents reports each agent's status, queuedMessages, turnStartedAt, and lastActivityAt. openbot.interrupt_agent takes the agent id and a short reason. It stops only a turn that works on your message, cancels your requests still queued for that agent, and sends the agent a notice. Do not interrupt work only because it is slow.";
+    case "mark_agents_read":
+      return "Use openbot.mark_agents_read after you read agents' deliveries, when the owner asks to clear unread chats. Pass agentIds from openbot.list_agents to mark only those agents; omit it to mark all agents that you can reach. It changes only the owner's read marks, not the chats, and a later reply counts as unread again. A request from another member is refused.";
     case "list_agents":
     case "send_message":
       return [

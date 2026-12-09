@@ -33,6 +33,7 @@ import {
   listLibraryFoldersToolSchema,
   organizeLibraryToolSchema,
 } from "./agent/library-folder-tools";
+import { MARK_AGENTS_READ_TOOL, markAgentsReadToolSchema } from "./agent/mark-agents-read-tool";
 import { MCP_SERVER_TOOL_DEFINITIONS } from "./agent/mcp-tools";
 import { MEMORY_RECALL_TOOL_DEFINITIONS } from "./agent/memory-tool-inputs";
 import {
@@ -468,6 +469,12 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
     description:
       "Stop another agent's current turn when that turn works on your message, and cancel your requests still queued for it. The agent receives a notice from you with the reason. You cannot stop work that the user, a routine, a channel, or another agent started. To give new work, call send_message after this tool.",
     shape: interruptAgentToolSchema.shape,
+  },
+  {
+    name: MARK_AGENTS_READ_TOOL,
+    description:
+      "Mark the chats of local OpenBot agents as read for the owner of this OpenBot, when the owner asks. agentIds names agents from openbot.list_agents; without it, all agents you can reach. Returns each agent id with the unread messages that remain. Use it only for the owner's request, not to hide work.",
+    shape: markAgentsReadToolSchema.shape,
   },
   {
     name: "read_agent",

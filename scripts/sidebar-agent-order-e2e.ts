@@ -38,6 +38,30 @@ try {
   assert.equal(store.getSnapshot().agentOrder[0], "member-b");
   report.steps.push({ name: "Tool places an agent at position zero", passed: true });
 
+  const unchangedLayout = store.getSnapshot();
+  const invalidAssignments: { name: string; args: unknown }[] = [
+    { name: "Unknown agent", args: { agentId: "missing-agent", sectionId, position: 0 } },
+    { name: "Unknown section", args: { agentId: "member-a", sectionId: "missing-section", position: 0 } },
+    { name: "Negative position", args: { agentId: "member-a", sectionId, position: -1 } },
+    { name: "Fractional position", args: { agentId: "member-a", sectionId, position: 0.5 } },
+    { name: "Position above maximum", args: { agentId: "member-a", sectionId, position: 100_001 } },
+    { name: "Position above folder member count", args: { agentId: "member-a", sectionId, position: 3 } },
+  ];
+  for (const invalid of invalidAssignments) {
+    const exit = await Effect.runPromiseExit(
+      handleSidebarTool(
+        "assign_agent_section",
+        invalid.args,
+        store,
+        () => agentIds,
+        () => new Set(),
+      ),
+    );
+    assert.ok(exit._tag === "Failure" || exit.value?.success === false, `${invalid.name} must fail`);
+    assert.deepEqual(store.getSnapshot(), unchangedLayout, `${invalid.name} must not mutate the layout`);
+    report.steps.push({ name: `${invalid.name} is rejected without layout changes`, passed: true });
+  }
+
   const reloaded = new SidebarLayoutStore(path);
   await runCauseEffect(reloaded.initialize());
   assert.deepEqual(reloaded.getSnapshot().agentOrder, store.getSnapshot().agentOrder);

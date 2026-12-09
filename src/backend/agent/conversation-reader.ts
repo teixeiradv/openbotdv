@@ -8,7 +8,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { Effect, Schema } from "effect";
 import type { AgentStore } from "../agent-store";
-import { type ConversationMarkerExclusions, ConversationReadStore } from "../conversation-read-store";
+import { type ConversationMarkerExclusions, ConversationReadStore, quietThreadCheck } from "../conversation-read-store";
 import { mergeConversationSnapshots } from "../conversation-snapshots";
 import { causeHelpers } from "../effect-boundary";
 import type { ConversationRuntime } from "./conversation-runtime";
@@ -37,7 +37,10 @@ export class ConversationReader {
     this.#store = options.store;
     this.#conversation = options.conversation;
     this.#mailboxSync = options.mailboxSync;
-    this.#reads = new ConversationReadStore(options.store.database);
+    this.#reads = new ConversationReadStore(
+      options.store.database,
+      quietThreadCheck(() => options.store.list()),
+    );
     this.#hooks = options.hooks;
   }
 
@@ -146,6 +149,29 @@ export class ConversationReader {
     return yield* readerStep(() => {
       const previous = this.#reads.readStateForThread(memberId, agent.threadId, options).throughMessageId;
       const state = this.#reads.markReadForThread(memberId, agent.threadId, throughMessageId, options);
+      if (state.throughMessageId !== previous) {
+        this.#hooks.emit(
+          {
+            type: "conversation-invalidated",
+            agentId,
+            revision: this.#store.database.readConversationRevision(agentId, agent.threadId),
+          },
+          memberId,
+        );
+      }
+      return state;
+    });
+  }, Effect.uninterruptible);
+
+  readonly markAllRead = Effect.fn("ConversationReader.markAllRead")(function* (
+    this: ConversationReader,
+    agentId: string,
+    memberId: string,
+  ) {
+    const agent = yield* this.#store.existing(agentId).pipe(toConversationReadFailed);
+    return yield* readerStep(() => {
+      const previous = this.#reads.readStateForThread(memberId, agent.threadId).throughMessageId;
+      const state = this.#reads.markAllReadForThread(memberId, agent.threadId);
       if (state.throughMessageId !== previous) {
         this.#hooks.emit(
           {

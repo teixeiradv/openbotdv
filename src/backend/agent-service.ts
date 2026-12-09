@@ -497,6 +497,7 @@ export interface AgentServiceOptions {
   crm?: (() => CrmHandle | null) | undefined;
   crmAgentVisibleToMembers?: ((agentId: string) => boolean) | undefined;
   personCanAdminister?: ((personId: string) => boolean) | undefined;
+  ownerConversationReaderIds?: (() => readonly string[]) | undefined;
   mcpServerOwners?: McpServerOwnerHooks | undefined;
   sidebarLayout?: AgentSidebar | null;
   libraryFolders?: AgentLibraryFolders | null;
@@ -2391,6 +2392,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#steerAgentMessage(recipientAgentId, deliveryId, true),
         searchWeb: (agentId, query) => this.#searchWeb(agentId, query),
         providerVersion: (provider) => this.getStatus().providers?.find((row) => row.id === provider)?.version ?? null,
+        ownerConversationReaderIds: () => options.ownerConversationReaderIds?.() ?? [],
+        markAllConversationRead: (agentId, readerId) =>
+          this.#reader.markAllRead(agentId, readerId).pipe(toToolOperationFailed),
       },
     });
   }
