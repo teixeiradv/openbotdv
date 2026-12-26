@@ -46,6 +46,11 @@ export class IphoneInstructionBridge {
   #address: string | null = null;
   #startupError: string | null = null;
 
+  /** Why the listener did not start, or null. */
+  get startupError(): string | null {
+    return this.#startupError;
+  }
+
   /** Whether the listener runs and, if it did not start, why. Contains no token. */
   get status(): { listening: boolean; error: string | null } {
     return { listening: this.#server !== null, error: this.#startupError };
