@@ -46,9 +46,9 @@ export class IphoneInstructionBridge {
   #address: string | null = null;
   #startupError: string | null = null;
 
-  /** Why the listener did not start, or null. Read by the enqueue path so the failure is not silent. */
-  get startupError(): string | null {
-    return this.#startupError;
+  /** Whether the listener runs and, if it did not start, why. Contains no token. */
+  get status(): { listening: boolean; error: string | null } {
+    return { listening: this.#server !== null, error: this.#startupError };
   }
 
   constructor(options: IphoneInstructionBridgeOptions) {
@@ -65,6 +65,16 @@ export class IphoneInstructionBridge {
   }
 
   async initialize(): Promise<void> {
+    try {
+      await this.#loadTokenAndStart();
+      this.#startupError = null;
+    } catch (error) {
+      this.#startupError = error instanceof Error ? error.message : "unknown startup error";
+      throw error;
+    }
+  }
+
+  async #loadTokenAndStart(): Promise<void> {
     let token: string;
     try {
       token = (await readFile(this.#options.tokenFile, "utf8")).trim();
@@ -75,13 +85,7 @@ export class IphoneInstructionBridge {
       await runCauseEffect(writeFileAtomically(this.#options.tokenFile, `${token}\n`, { createDirectory: true }));
     }
     this.#token = Buffer.from(token);
-    try {
-      await this.#start();
-      this.#startupError = null;
-    } catch (error) {
-      this.#startupError = error instanceof Error ? error.message : "unknown startup error";
-      throw error;
-    }
+    await this.#start();
   }
 
   async rotateToken(): Promise<void> {
@@ -105,12 +109,7 @@ export class IphoneInstructionBridge {
   }
 
   enqueue(instruction: IphoneInstructionV1): { id: string; expiresAt: number } {
-    if (!this.#server || !this.#token)
-      throw new Error(
-        this.#startupError
-          ? `The iPhone instruction listener is unavailable: ${this.#startupError}`
-          : "The iPhone instruction listener is unavailable.",
-      );
+    if (!this.#server || !this.#token) throw new Error(unavailableMessage(this.#startupError));
     this.#expire();
     if (this.#pending.size >= PENDING_LIMIT) throw new Error("Too many pending iPhone instructions.");
     const id = randomBytes(12).toString("base64url");
@@ -201,6 +200,12 @@ export class IphoneInstructionBridge {
     const now = this.#now();
     for (const [id, item] of this.#pending) if (item.expiresAt <= now) this.#pending.delete(id);
   }
+}
+
+export function unavailableMessage(reason: string | null): string {
+  return reason
+    ? `The iPhone instruction listener is unavailable: ${reason}`
+    : "The iPhone instruction listener is unavailable.";
 }
 
 function authorized(value: string | undefined, token: Buffer | null): boolean {

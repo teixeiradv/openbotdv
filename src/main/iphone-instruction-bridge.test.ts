@@ -128,11 +128,33 @@ describe("iPhone instruction bridge", () => {
       bridges.push(bridge);
       await expect(bridge.initialize()).rejects.toThrow(/only starts on a Private network/);
       expect(bridge.address).toBeNull();
-      expect(bridge.startupError).toMatch(/Private network/);
+      expect(bridge.status).toEqual({ listening: false, error: expect.stringMatching(/Private network/) });
       expect(() => bridge.enqueue({ kind: "create_reminder", title: "Call home" })).toThrow(
         /is unavailable: .*Private network/,
       );
     }
+  });
+
+  it("exposes a failed bind in the status without the token", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-iphone-test-"));
+    directories.push(directory);
+    const tokenFile = join(directory, "token.txt");
+    // A private address that no interface owns makes the real bind fail.
+    const bridge = new IphoneInstructionBridge({
+      tokenFile,
+      bindAddress: "10.255.255.254",
+      port: 0,
+      networkCategory: async () => "Private",
+    });
+    bridges.push(bridge);
+    const failure = await bridge.initialize().then(
+      () => null,
+      (error: unknown) => error,
+    );
+    const token = (await readFile(tokenFile, "utf8")).trim();
+    expect(bridge.status).toEqual({ listening: false, error: expect.stringMatching(/EADDRNOTAVAIL/) });
+    expect(String(failure)).not.toContain(token);
+    expect(JSON.stringify(bridge.status)).not.toContain(token);
   });
 
   it("rotation revokes the old token and clears pending instructions", async () => {

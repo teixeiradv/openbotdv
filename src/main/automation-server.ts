@@ -37,7 +37,7 @@ import { writeFileAtomically } from "../backend/atomic-json-file";
 import { AUTOMATION_HEADERS_FILE, AUTOMATION_TOKEN_FILE, AUTOMATION_URL_FILE } from "../backend/automation-command";
 import { causeHelpers, runCauseEffect } from "../backend/effect-boundary";
 import { readBodyWithin } from "./http-body";
-import type { IphoneInstructionBridge } from "./iphone-instruction-bridge";
+import { type IphoneInstructionBridge, unavailableMessage } from "./iphone-instruction-bridge";
 import { listenLoopback } from "./listen-loopback";
 import { HttpError } from "./team-api/http-error";
 import { approvalDecision, promptAnswers } from "./team-api/request-helpers";
@@ -69,7 +69,7 @@ export type UpdatedAgent = Pick<
 
 export interface AutomationServerOptions {
   root: string;
-  iphoneInstructions?: Pick<IphoneInstructionBridge, "enqueue" | "rotateToken">;
+  iphoneInstructions?: Pick<IphoneInstructionBridge, "enqueue" | "rotateToken" | "status">;
   listAgents: () => readonly Pick<
     AgentSummary,
     "id" | "name" | "allowAutomation" | "provider" | "model" | "reasoningEffort"
@@ -208,6 +208,8 @@ export class AutomationServer {
         this.#requireAgent(agentId);
         if (Object.keys(value).length !== 1) return send(response, 400, { error: "invalid request" });
         if (!this.#options.iphoneInstructions) return send(response, 503, { error: "iPhone listener unavailable" });
+        const { listening, error } = this.#options.iphoneInstructions.status;
+        if (!listening) return send(response, 503, { error: unavailableMessage(error) });
         await this.#options.iphoneInstructions.rotateToken();
         send(response, 200, { ok: true });
         return;
@@ -220,6 +222,8 @@ export class AutomationServer {
         if (!isIphoneInstructionV1(value.instruction) || Object.keys(value).length !== 2)
           return send(response, 400, { error: "invalid instruction" });
         if (!this.#options.iphoneInstructions) return send(response, 503, { error: "iPhone listener unavailable" });
+        const { listening, error } = this.#options.iphoneInstructions.status;
+        if (!listening) return send(response, 503, { error: unavailableMessage(error) });
         try {
           const receipt = await this.#options.iphoneInstructions.enqueue(value.instruction);
           response.writeHead(202, { "content-type": "application/json", "cache-control": "no-store" });
